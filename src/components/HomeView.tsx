@@ -1,9 +1,12 @@
 import React from 'react';
 import {
+  AlertCircle,
   ArrowRight,
   BookOpen,
   Compass,
   FlaskConical,
+  Loader2,
+  RefreshCw,
   SlidersHorizontal,
 } from 'lucide-react';
 import type {BlogPost, SectionId} from '../types';
@@ -15,12 +18,18 @@ import {
 
 interface HomeViewProps {
   posts: BlogPost[];
+  isLoading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
   onNavigate: (section: SectionId) => void;
   onOpenPost: (postId: string) => void;
 }
 
 export const HomeView: React.FC<HomeViewProps> = ({
   posts,
+  isLoading = false,
+  error = null,
+  onRetry,
   onNavigate,
   onOpenPost,
 }) => {
@@ -38,7 +47,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
     {
       num: '02',
       title: 'Simülatör Bölümü',
-      desc: 'Geliştirme aşamasında · McCabe–Thiele denklemleri ve birim işlem kapsamı',
+      desc: 'Geliştirme aşamasında · Etkileşimli kimya mühendisliği simülatör kataloğu',
       topRule: 'border-t-[#141414] dark:border-t-white',
       icon: SlidersHorizontal,
       action: () => onNavigate('simulator'),
@@ -218,7 +227,43 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </button>
         </div>
 
-        {recentPosts.length > 0 ? (
+        {isLoading ? (
+          <div className="bg-[#F8F9FA] dark:bg-[#1A1B1D] border border-[#D8DCE0] dark:border-[#2A2C30] p-6 sm:p-8 flex items-center gap-4">
+            <Loader2 className="w-5 h-5 text-[#B80000] dark:text-[#F87171] animate-spin shrink-0" />
+            <div>
+              <h3 className="text-sm font-bold text-[#141414] dark:text-white">
+                Blog yazıları yükleniyor...
+              </h3>
+              <p className="text-xs text-[#54565A] dark:text-[#A1A5AB] mt-0.5">
+                İçerikler Google Sheets üzerinden alınıyor.
+              </p>
+            </div>
+          </div>
+        ) : error ? (
+          <div className="bg-[#F8F9FA] dark:bg-[#1A1B1D] border border-[#D8DCE0] dark:border-[#2A2C30] border-t-[3px] border-t-[#B80000] p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
+            <div className="flex items-start gap-3.5 max-w-2xl">
+              <AlertCircle className="w-5 h-5 text-[#B80000] dark:text-[#F87171] shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <h3 className="text-base font-bold text-[#141414] dark:text-white">
+                  Blog içerikleri şu anda yüklenemedi
+                </h3>
+                <p className="text-xs sm:text-sm text-[#54565A] dark:text-[#A1A5AB]">
+                  {error}
+                </p>
+              </div>
+            </div>
+            {onRetry && (
+              <button
+                type="button"
+                onClick={onRetry}
+                className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold bg-[#141414] text-white hover:bg-[#2E3033] dark:bg-white dark:text-[#141414] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Tekrar Dene</span>
+              </button>
+            )}
+          </div>
+        ) : recentPosts.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {recentPosts.map((post) => (
               <article
@@ -227,7 +272,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
               >
                 <div>
                   <div className="h-36 overflow-hidden border-b border-[#E2E4E6] dark:border-[#2A2C30]">
-                    <BlogCardThumbnail category={post.category} />
+                    <BlogCardThumbnail
+                      category={post.category}
+                      imageUrl={post.coverImage}
+                      alt={post.title}
+                    />
                   </div>
 
                   <div className="p-5 space-y-2.5">

@@ -1,10 +1,12 @@
 import React from 'react';
+import {normalizeImageUrl} from '../services/sheetsService';
 
 export type ParsedBlock =
   | {type: 'h2'; text: string}
   | {type: 'h3'; text: string}
   | {type: 'p'; text: string}
   | {type: 'formula'; text: string}
+  | {type: 'image'; alt: string; url: string}
   | {type: 'ul'; items: string[]}
   | {type: 'ol'; items: string[]};
 
@@ -58,6 +60,20 @@ export function parseMarkdownBlocks(raw: string): ParsedBlock[] {
       continue;
     }
 
+    const imgMatch = line.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
+    if (imgMatch) {
+      const normalizedUrl = normalizeImageUrl(imgMatch[2]);
+      if (normalizedUrl) {
+        blocks.push({
+          type: 'image',
+          alt: imgMatch[1].trim(),
+          url: normalizedUrl,
+        });
+      }
+      i++;
+      continue;
+    }
+
     if (line.startsWith('- ') || line.startsWith('* ')) {
       const items: string[] = [];
       while (
@@ -91,6 +107,7 @@ export function parseMarkdownBlocks(raw: string): ParsedBlock[] {
       !lines[i].trim().startsWith('$$') &&
       !lines[i].trim().startsWith('- ') &&
       !lines[i].trim().startsWith('* ') &&
+      !/^!\[[^\]]*\]\([^)]+\)$/.test(lines[i].trim()) &&
       !/^\d+\.\s+/.test(lines[i].trim())
     ) {
       paraLines.push(lines[i].trim());

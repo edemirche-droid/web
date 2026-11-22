@@ -4,8 +4,8 @@ import {Footer} from './components/Footer';
 import {Header} from './components/Header';
 import {HomeView} from './components/HomeView';
 import {SimulatorView} from './components/SimulatorView';
-import {DEFAULT_BLOG_POSTS} from './data/defaultPosts';
-import type {SectionId} from './types';
+import {fetchSheetsContent} from './services/sheetsService';
+import type {BlogPost, SectionId, SimulatorItem} from './types';
 
 const THEME_STORAGE_KEY = 'chemunity-theme-v1';
 
@@ -25,6 +25,12 @@ export default function App() {
   const [selectedPostId, setSelectedPostId] = useState<string | null>(null);
   const [isDark, setIsDark] = useState<boolean>(loadInitialDark);
 
+  const [posts, setPosts] = useState<BlogPost[]>([]);
+  const [simulators, setSimulators] = useState<SimulatorItem[]>([]);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadToken, setReloadToken] = useState<number>(0);
+
   useEffect(() => {
     const root = document.documentElement;
     if (isDark) {
@@ -38,6 +44,43 @@ export default function App() {
       // yoksay
     }
   }, [isDark]);
+
+  useEffect(() => {
+    let active = true;
+    const controller = new AbortController();
+
+    setIsLoading(true);
+    setLoadError(null);
+
+    fetchSheetsContent(controller.signal)
+      .then((data) => {
+        if (!active) return;
+        setPosts(data.blog);
+        setSimulators(data.simulators);
+      })
+      .catch((err: unknown) => {
+        if (!active) return;
+        const message =
+          err instanceof Error
+            ? err.message
+            : 'Google Sheets verileri yüklenemedi.';
+        setLoadError(message);
+      })
+      .finally(() => {
+        if (active) {
+          setIsLoading(false);
+        }
+      });
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [reloadToken]);
+
+  const handleRetryLoad = () => {
+    setReloadToken((n) => n + 1);
+  };
 
   const handleNavigate = (section: SectionId) => {
     setActiveSection(section);
@@ -60,17 +103,30 @@ export default function App() {
       <main className="flex-1">
         {activeSection === 'home' && (
           <HomeView
-            posts={DEFAULT_BLOG_POSTS}
+            posts={posts}
+            isLoading={isLoading}
+            error={loadError}
+            onRetry={handleRetryLoad}
             onNavigate={handleNavigate}
             onOpenPost={handleOpenPost}
           />
         )}
 
-        {activeSection === 'simulator' && <SimulatorView />}
+        {activeSection === 'simulator' && (
+          <SimulatorView
+            simulators={simulators}
+            isLoading={isLoading}
+            error={loadError}
+            onRetry={handleRetryLoad}
+          />
+        )}
 
         {activeSection === 'blog' && (
           <BlogView
-            posts={DEFAULT_BLOG_POSTS}
+            posts={posts}
+            isLoading={isLoading}
+            error={loadError}
+            onRetry={handleRetryLoad}
             selectedPostId={selectedPostId}
             onSelectPost={setSelectedPostId}
             onNavigate={handleNavigate}

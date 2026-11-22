@@ -11,13 +11,29 @@ export type BlogCategory =
 export interface BlogPost {
   id: string;
   title: string;
-  category: Exclude<BlogCategory, 'Tümü'>;
+  category: string;
   author: string;
   publishedAt: string; // YYYY-MM-DD
   readMinutes: number;
   excerpt: string;
   content: string;
+  coverImage?: string;
   isCustom?: boolean;
+}
+
+export interface SimulatorItem {
+  id: string;
+  code: string;
+  title: string;
+  status: string;
+  desc: string;
+  scope: string;
+  url?: string;
+}
+
+export interface SheetsContentResponse {
+  blog: BlogPost[];
+  simulators: SimulatorItem[];
 }
 
 export interface MixturePreset {

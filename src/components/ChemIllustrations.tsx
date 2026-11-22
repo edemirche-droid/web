@@ -1,5 +1,4 @@
 import React from 'react';
-import type {BlogCategory} from '../types';
 
 export const ChemAtomLogo: React.FC<{
   className?: string;
@@ -551,8 +550,29 @@ export const DistillationPreviewGraphic: React.FC = () => (
 );
 
 export const BlogCardThumbnail: React.FC<{
-  category: Exclude<BlogCategory, 'Tümü'>;
-}> = ({category}) => {
+  category: string;
+  imageUrl?: string;
+  alt?: string;
+}> = ({category, imageUrl, alt}) => {
+  const [hasError, setHasError] = React.useState(false);
+
+  React.useEffect(() => {
+    setHasError(false);
+  }, [imageUrl]);
+
+  if (imageUrl && !hasError) {
+    return (
+      <img
+        src={imageUrl}
+        alt={alt || category}
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        onError={() => setHasError(true)}
+        className="w-full h-full object-cover"
+      />
+    );
+  }
+
   if (category === 'Ayırma İşlemleri') {
     return (
       <svg viewBox="0 0 320 156" className="w-full h-full object-cover" aria-hidden="true">
@@ -610,3 +630,54 @@ export const BlogCardThumbnail: React.FC<{
     </svg>
   );
 };
+
+export const SimulatorCardThumbnail: React.FC<{
+  variantIndex: number;
+}> = ({variantIndex}) => {
+  const mode = Math.abs(variantIndex) % 3;
+
+  if (mode === 0) {
+    return (
+      <svg viewBox="0 0 320 144" className="w-full h-full object-cover" aria-hidden="true">
+        <rect width="320" height="144" fill="#F6F6F6" />
+        <line x1="0" y1="72" x2="320" y2="72" stroke="#141414" strokeOpacity="0.07" strokeDasharray="4 4" />
+        <rect x="136" y="20" width="48" height="104" rx="14" fill="#FFFFFF" stroke="#141414" strokeWidth="2" />
+        {[42, 62, 82, 102].map((y) => (
+          <line key={y} x1="142" y1={y} x2="178" y2={y} stroke="#141414" strokeOpacity="0.35" strokeWidth="1.5" />
+        ))}
+        <line x1="72" y1="72" x2="136" y2="72" stroke="#B80000" strokeWidth="2" />
+        <polygon points="136,72 128,68 128,76" fill="#B80000" />
+        <line x1="184" y1="38" x2="248" y2="38" stroke="#141414" strokeWidth="2" />
+        <line x1="184" y1="106" x2="248" y2="106" stroke="#B80000" strokeWidth="2" />
+      </svg>
+    );
+  }
+
+  if (mode === 1) {
+    return (
+      <svg viewBox="0 0 320 144" className="w-full h-full object-cover" aria-hidden="true">
+        <rect width="320" height="144" fill="#F6F6F6" />
+        <rect x="122" y="34" width="76" height="82" rx="10" fill="#FFFFFF" stroke="#141414" strokeWidth="2" />
+        <line x1="160" y1="16" x2="160" y2="86" stroke="#141414" strokeWidth="1.8" />
+        <line x1="142" y1="86" x2="178" y2="86" stroke="#B80000" strokeWidth="2.4" />
+        <line x1="68" y1="54" x2="122" y2="54" stroke="#B80000" strokeWidth="2" />
+        <polygon points="122,54 114,50 114,58" fill="#B80000" />
+        <line x1="198" y1="96" x2="252" y2="96" stroke="#141414" strokeWidth="2" />
+        <polygon points="252,96 244,92 244,100" fill="#141414" />
+      </svg>
+    );
+  }
+
+  return (
+    <svg viewBox="0 0 320 144" className="w-full h-full object-cover" aria-hidden="true">
+      <rect width="320" height="144" fill="#F6F6F6" />
+      <rect x="70" y="42" width="180" height="60" rx="22" fill="#FFFFFF" stroke="#141414" strokeWidth="2" />
+      <line x1="88" y1="62" x2="232" y2="62" stroke="#B80000" strokeWidth="1.8" />
+      <line x1="88" y1="72" x2="232" y2="72" stroke="#141414" strokeOpacity="0.45" strokeWidth="1.5" />
+      <line x1="88" y1="82" x2="232" y2="82" stroke="#B80000" strokeWidth="1.8" />
+      <line x1="112" y1="22" x2="112" y2="42" stroke="#141414" strokeWidth="1.8" />
+      <line x1="208" y1="102" x2="208" y2="122" stroke="#141414" strokeWidth="1.8" />
+    </svg>
+  );
+};
+
