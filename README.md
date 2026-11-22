@@ -1,11 +1,16 @@
-<div align="center">
+# ChemUnity
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+Kimya ve kimya mühendisliği öğrencileri için Türkçe, açık ve etkileşimli web platformu.
 
-  <h1>Built with AI Studio</h2>
+## Bölümler
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+- **Ana Sayfa:** Platform yaklaşımı, proses akış şeması (PFD) ve güncel teknik notlar.
+- **Simülatör:** İnteraktif McCabe–Thiele ikili damıtma kolonu simülatörü (`Benzen–Toluen`, `Metanol–Su`, `n-Heptan–n-Oktan` ve özel $\alpha$ değeri desteği, Fenske $N_{\min}$, minimum geri dönüş oranı $R_{\min}$, raf-raf bileşim tablosu ve CSV dışa aktarımı).
+- **Blog:** Kategori/arama filtreli teknik makale okuyucu ve yerel `.md` / `.txt` dosya yükleme & formül (`$$ ... $$`) editörü.
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+## Geliştirme
 
-</div>
+```bash
+npm install
+npm run dev
+```
