@@ -236,7 +236,13 @@ function normalizeBlogRow(row: RawRow, index: number): BlogPost | null {
   const docsFromField = parseGoogleDocsLink(explicitDocUrl);
   const googleDocs = docsFromContent || docsFromField;
 
-  const content = docsFromContent ? '' : rawContent;
+  const preResolvedContent = pickString(rowMap, [
+    'doccontent',
+    'resolvedcontent',
+    'belgemetni',
+  ]);
+
+  const content = preResolvedContent || (docsFromContent ? '' : rawContent);
 
   const rawExcerpt = pickString(rowMap, [
     'excerpt',
@@ -475,15 +481,65 @@ export async function fetchGoogleDocsContent(
   docUrl: string,
   signal?: AbortSignal,
 ): Promise<GoogleDocsFetchResult> {
-  const response = await fetch(
-    `/api/gdocs?url=${encodeURIComponent(docUrl)}`,
-    {
+  // 1. Önce yerleşik sunucu / Netlify Function (/api/gdocs) dene
+  try {
+    const response = await fetch(
+      `/api/gdocs?url=${encodeURIComponent(docUrl)}`,
+      {
+        method: 'GET',
+        cache: 'no-store',
+        signal,
+      },
+    );
+
+    const contentType = (response.headers.get('content-type') || '').toLowerCase();
+    if (contentType.includes('application/json')) {
+      const payload = (await response.json()) as GoogleDocsFetchResult;
+      return payload;
+    }
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw err;
+    }
+  }
+
+  // 2. Statik barındırmada (örn. yalnızca dist yüklenen Netlify Drop) Apps Script docUrl desteğini dene
+  try {
+    const separator = SHEETS_CONFIG.apiUrl.includes('?') ? '&' : '?';
+    const fallbackUrl = `${SHEETS_CONFIG.apiUrl}${separator}docUrl=${encodeURIComponent(docUrl)}`;
+    const fallbackRes = await fetch(fallbackUrl, {
       method: 'GET',
       cache: 'no-store',
       signal,
-    },
-  );
+    });
 
-  const payload = (await response.json()) as GoogleDocsFetchResult;
-  return payload;
+    if (fallbackRes.ok) {
+      const payload = (await fallbackRes.json()) as Partial<GoogleDocsFetchResult>;
+      if (payload && payload.ok === true && typeof payload.content === 'string') {
+        return {
+          ok: true,
+          content: payload.content,
+          openUrl: payload.openUrl,
+          previewUrl: payload.previewUrl,
+        };
+      }
+      if (payload && payload.ok === false && payload.message) {
+        return {
+          ok: false,
+          accessDenied: Boolean(payload.accessDenied),
+          message: payload.message,
+        };
+      }
+    }
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw err;
+    }
+  }
+
+  return {
+    ok: false,
+    message:
+      'Bu statik yayında Google Docs metni doğrudan okunamadı. Netlify üzerinden tam repo/netlify.toml ile yayınlayın veya Google Apps Script üzerinden belge metnini aktarın.',
+  };
 }

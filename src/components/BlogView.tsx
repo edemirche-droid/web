@@ -92,6 +92,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
 
   useEffect(() => {
     if (!selectedPost?.googleDocsUrl) return;
+    if (selectedPost.content && selectedPost.content.trim().length > 0) return;
     const postId = selectedPost.id;
     const docUrl = selectedPost.googleDocsUrl;
 
