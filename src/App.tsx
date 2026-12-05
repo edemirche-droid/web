@@ -7,17 +7,17 @@ import {SimulatorView} from './components/SimulatorView';
 import {fetchSheetsContent} from './services/sheetsService';
 import type {BlogPost, SectionId, SimulatorItem} from './types';
 
-const THEME_STORAGE_KEY = 'chemunity-theme-v1';
+const THEME_STORAGE_KEY = 'chemunity-theme-v2';
 
 function loadInitialDark(): boolean {
   try {
     const saved = localStorage.getItem(THEME_STORAGE_KEY);
-    if (saved === 'dark') return true;
     if (saved === 'light') return false;
+    if (saved === 'dark') return true;
   } catch {
-    // depolama kapalıysa açık tema varsayılır
+    // depolama kapalıysa koyu tema varsayılır
   }
-  return false;
+  return true;
 }
 
 export default function App() {

@@ -28,7 +28,7 @@ export const Header: React.FC<HeaderProps> = ({activeSection, onNavigate}) => {
       : {label: 'Simülatör', target: 'simulator' as SectionId};
 
   return (
-    <header className="sticky top-0 z-40 bg-white/95 dark:bg-[#121314]/95 backdrop-blur-md border-t-[3px] border-t-[#B80000] border-b border-[#D8DCE0] dark:border-b-[#2A2C30]">
+    <header className="sticky top-0 z-40 bg-white/95 dark:bg-[#090D16]/95 backdrop-blur-md border-t-[3px] border-t-[#B80000] dark:border-t-[#38BDF8] border-b border-[#D8DCE0] dark:border-b-[#1E293B]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
         {/* Bölge 1: Sade editoryal marka adı */}
         <a
@@ -73,8 +73,8 @@ export const Header: React.FC<HeaderProps> = ({activeSection, onNavigate}) => {
                 aria-current={isActive ? 'page' : undefined}
                 className={`h-full inline-flex items-center text-sm whitespace-nowrap shrink-0 border-b-[3px] transition-colors ${
                   isActive
-                    ? 'border-[#B80000] text-[#141414] dark:text-white font-bold'
-                    : 'border-transparent text-[#54565A] dark:text-[#A1A5AB] font-medium hover:text-[#141414] dark:hover:text-white hover:border-[#D8DCE0] dark:hover:border-[#3F4347]'
+                    ? 'border-[#B80000] dark:border-[#38BDF8] text-[#141414] dark:text-[#F1F5F9] font-bold'
+                    : 'border-transparent text-[#54565A] dark:text-[#94A3B8] font-medium hover:text-[#141414] dark:hover:text-white hover:border-[#D8DCE0] dark:hover:border-[#334155]'
                 }`}
               >
                 {item.label}
@@ -88,7 +88,7 @@ export const Header: React.FC<HeaderProps> = ({activeSection, onNavigate}) => {
           <button
             type="button"
             onClick={() => handleSelect(primaryAction.target)}
-            className="hidden sm:inline-flex items-center justify-center px-4 py-2 text-xs font-bold bg-[#141414] text-white hover:bg-[#2E3033] dark:bg-white dark:text-[#141414] dark:hover:bg-[#E5E7EB] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="hidden sm:inline-flex items-center justify-center px-4 py-2 text-xs font-bold bg-[#141414] text-white hover:bg-[#2E3033] dark:bg-[#0284C7] dark:text-white dark:hover:bg-[#0369A1] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             {primaryAction.label}
           </button>
@@ -107,7 +107,7 @@ export const Header: React.FC<HeaderProps> = ({activeSection, onNavigate}) => {
 
       {/* Mobil Açılır Menü */}
       {mobileOpen && (
-        <div className="md:hidden border-t border-[#E2E4E6] dark:border-[#2A2C30] bg-white dark:bg-[#121314] px-4 py-3 space-y-1">
+        <div className="md:hidden border-t border-[#E2E4E6] dark:border-[#1E293B] bg-white dark:bg-[#090D16] px-4 py-3 space-y-1">
           {navItems.map((item) => {
             const isActive = activeSection === item.id;
             return (
@@ -121,8 +121,8 @@ export const Header: React.FC<HeaderProps> = ({activeSection, onNavigate}) => {
                 aria-current={isActive ? 'page' : undefined}
                 className={`block px-3.5 py-2.5 text-sm border-l-[3px] ${
                   isActive
-                    ? 'border-[#B80000] bg-[#F6F6F6] dark:bg-[#1A1B1D] text-[#141414] dark:text-white font-bold'
-                    : 'border-transparent text-[#54565A] dark:text-[#A1A5AB] font-medium'
+                    ? 'border-[#B80000] dark:border-[#38BDF8] bg-[#F6F6F6] dark:bg-[#111827] text-[#141414] dark:text-white font-bold'
+                    : 'border-transparent text-[#54565A] dark:text-[#94A3B8] font-medium'
                 }`}
               >
                 {item.label}
@@ -132,7 +132,7 @@ export const Header: React.FC<HeaderProps> = ({activeSection, onNavigate}) => {
           <button
             type="button"
             onClick={() => handleSelect(primaryAction.target)}
-            className="w-full mt-2 px-4 py-2.5 text-sm font-bold bg-[#141414] text-white dark:bg-white dark:text-[#141414] cursor-pointer"
+            className="w-full mt-2 px-4 py-2.5 text-sm font-bold bg-[#141414] text-white dark:bg-[#0284C7] dark:text-white cursor-pointer"
           >
             {primaryAction.label}
           </button>

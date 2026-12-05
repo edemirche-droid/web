@@ -52,10 +52,10 @@ export const ChemAtomLogo: React.FC<{
  * Beyaz/açık kağıt zemin üzerinde yüksek kontrastlı teknik Proses Akış Şeması (PFD)
  */
 export const HeroScientificPfdIllustration: React.FC = () => (
-  <div className="w-full max-w-[468px] bg-[#F8F9FA] dark:bg-[#1A1B1D] border border-[#D8DCE0] dark:border-[#2A2C30] p-4 sm:p-5 text-[#141414] dark:text-[#F3F4F6]">
-    <div className="flex items-center justify-between text-[11px] font-mono text-[#54565A] dark:text-[#A1A5AB] pb-3 border-b border-[#E2E4E6] dark:border-[#2A2C30]">
+  <div className="w-full max-w-[468px] bg-[#F8F9FA] dark:bg-[#111827] border border-[#D8DCE0] dark:border-[#1E293B] p-4 sm:p-5 text-[#141414] dark:text-[#F1F5F9]">
+    <div className="flex items-center justify-between text-[11px] font-mono text-[#54565A] dark:text-[#94A3B8] pb-3 border-b border-[#E2E4E6] dark:border-[#1E293B]">
       <span>Proses Akış Şeması · Sürekli Damıtma</span>
-      <span className="tabular-nums font-semibold text-[#B80000] dark:text-[#F87171]">
+      <span className="tabular-nums font-semibold text-[#B80000] dark:text-[#38BDF8]">
         F = D + B
       </span>
     </div>
@@ -510,16 +510,15 @@ export const SimulatorHeroDiagram: React.FC = () => (
 
 export const DistillationPreviewGraphic: React.FC = () => (
   <svg viewBox="0 0 180 124" className="w-full h-full" aria-hidden="true">
-    <rect width="180" height="124" fill="#F6F6F6" />
-    <rect x="44" y="102" width="92" height="6" fill="#D1D5DB" />
+    <rect width="180" height="124" className="fill-[#F6F6F6] dark:fill-[#090D16]" />
+    <rect x="44" y="102" width="92" height="6" className="fill-[#D1D5DB] dark:fill-[#1E293B]" />
     <rect
       x="72"
       y="16"
       width="32"
       height="86"
       rx="10"
-      fill="#FFFFFF"
-      stroke="#141414"
+      className="fill-white dark:fill-[#111827] stroke-[#141414] dark:stroke-[#E2E8F0]"
       strokeWidth="1.8"
     />
     {[34, 48, 62, 76, 88].map((y) => (
@@ -529,23 +528,23 @@ export const DistillationPreviewGraphic: React.FC = () => (
         y1={y}
         x2="102"
         y2={y}
-        stroke="#141414"
-        strokeOpacity="0.32"
+        className="stroke-[#141414] dark:stroke-[#94A3B8]"
+        strokeOpacity="0.4"
         strokeWidth="1.4"
       />
     ))}
     <polyline
       points="88,16 88,8 128,8 128,28"
       fill="none"
-      stroke="#141414"
+      className="stroke-[#141414] dark:stroke-[#E2E8F0]"
       strokeWidth="2"
       strokeLinecap="round"
     />
-    <circle cx="128" cy="36" r="9" fill="#FFFFFF" stroke="#141414" strokeWidth="1.8" />
-    <circle cx="128" cy="88" r="9" fill="#FEF2F2" stroke="#B80000" strokeWidth="1.8" />
-    <line x1="104" y1="88" x2="119" y2="88" stroke="#B80000" strokeWidth="2" />
-    <line x1="40" y1="62" x2="72" y2="62" stroke="#B80000" strokeWidth="2" />
-    <polygon points="72,62 65,58 65,66" fill="#B80000" />
+    <circle cx="128" cy="36" r="9" className="fill-white dark:fill-[#111827] stroke-[#141414] dark:stroke-[#38BDF8]" strokeWidth="1.8" />
+    <circle cx="128" cy="88" r="9" className="fill-[#FEF2F2] dark:fill-[#1E1B2E] stroke-[#B80000] dark:stroke-[#F87171]" strokeWidth="1.8" />
+    <line x1="104" y1="88" x2="119" y2="88" className="stroke-[#B80000] dark:stroke-[#F87171]" strokeWidth="2" />
+    <line x1="40" y1="62" x2="72" y2="62" className="stroke-[#B80000] dark:stroke-[#38BDF8]" strokeWidth="2" />
+    <polygon points="72,62 65,58 65,66" className="fill-[#B80000] dark:fill-[#38BDF8]" />
   </svg>
 );
 
@@ -576,16 +575,16 @@ export const BlogCardThumbnail: React.FC<{
   if (category === 'Ayırma İşlemleri') {
     return (
       <svg viewBox="0 0 320 156" className="w-full h-full object-cover" aria-hidden="true">
-        <rect width="320" height="156" fill="#F6F6F6" />
-        <line x1="0" y1="78" x2="320" y2="78" stroke="#141414" strokeOpacity="0.08" strokeDasharray="4 4" />
-        <rect x="136" y="24" width="48" height="108" rx="14" fill="#FFFFFF" stroke="#141414" strokeWidth="2" />
+        <rect width="320" height="156" className="fill-[#F6F6F6] dark:fill-[#090D16]" />
+        <line x1="0" y1="78" x2="320" y2="78" className="stroke-[#141414] dark:stroke-[#38BDF8]" strokeOpacity="0.12" strokeDasharray="4 4" />
+        <rect x="136" y="24" width="48" height="108" rx="14" className="fill-white dark:fill-[#111827] stroke-[#141414] dark:stroke-[#E2E8F0]" strokeWidth="2" />
         {[46, 66, 86, 106].map((y) => (
-          <line key={y} x1="142" y1={y} x2="178" y2={y} stroke="#141414" strokeOpacity="0.35" strokeWidth="1.5" />
+          <line key={y} x1="142" y1={y} x2="178" y2={y} className="stroke-[#141414] dark:stroke-[#94A3B8]" strokeOpacity="0.4" strokeWidth="1.5" />
         ))}
-        <line x1="74" y1="76" x2="136" y2="76" stroke="#B80000" strokeWidth="2" />
-        <polygon points="136,76 128,72 128,80" fill="#B80000" />
-        <line x1="184" y1="42" x2="246" y2="42" stroke="#141414" strokeWidth="2" />
-        <line x1="184" y1="112" x2="246" y2="112" stroke="#B80000" strokeWidth="2" />
+        <line x1="74" y1="76" x2="136" y2="76" className="stroke-[#B80000] dark:stroke-[#38BDF8]" strokeWidth="2" />
+        <polygon points="136,76 128,72 128,80" className="fill-[#B80000] dark:fill-[#38BDF8]" />
+        <line x1="184" y1="42" x2="246" y2="42" className="stroke-[#141414] dark:stroke-[#E2E8F0]" strokeWidth="2" />
+        <line x1="184" y1="112" x2="246" y2="112" className="stroke-[#B80000] dark:stroke-[#F87171]" strokeWidth="2" />
       </svg>
     );
   }
@@ -593,37 +592,36 @@ export const BlogCardThumbnail: React.FC<{
   if (category === 'Termodinamik') {
     return (
       <svg viewBox="0 0 320 156" className="w-full h-full object-cover" aria-hidden="true">
-        <rect width="320" height="156" fill="#F6F6F6" />
-        <rect x="64" y="24" width="192" height="108" fill="#FFFFFF" stroke="#D8DCE0" strokeWidth="1.4" />
-        <line x1="82" y1="116" x2="238" y2="116" stroke="#141414" strokeWidth="1.2" />
-        <line x1="82" y1="38" x2="82" y2="116" stroke="#141414" strokeWidth="1.2" />
-        <line x1="82" y1="116" x2="238" y2="38" stroke="#141414" strokeOpacity="0.3" strokeDasharray="4 3" />
-        <path d="M82,116 Q128,44 238,38" fill="none" stroke="#B80000" strokeWidth="2.2" />
-        <path d="M82,116 Q155,78 238,38" fill="none" stroke="#141414" strokeWidth="1.5" strokeDasharray="5 3" />
+        <rect width="320" height="156" className="fill-[#F6F6F6] dark:fill-[#090D16]" />
+        <rect x="64" y="24" width="192" height="108" className="fill-white dark:fill-[#111827] stroke-[#D8DCE0] dark:stroke-[#1E293B]" strokeWidth="1.4" />
+        <line x1="82" y1="116" x2="238" y2="116" className="stroke-[#141414] dark:stroke-[#94A3B8]" strokeWidth="1.2" />
+        <line x1="82" y1="38" x2="82" y2="116" className="stroke-[#141414] dark:stroke-[#94A3B8]" strokeWidth="1.2" />
+        <line x1="82" y1="116" x2="238" y2="38" className="stroke-[#141414] dark:stroke-[#64748B]" strokeOpacity="0.4" strokeDasharray="4 3" />
+        <path d="M82,116 Q128,44 238,38" fill="none" className="stroke-[#B80000] dark:stroke-[#38BDF8]" strokeWidth="2.2" />
+        <path d="M82,116 Q155,78 238,38" fill="none" className="stroke-[#141414] dark:stroke-[#E2E8F0]" strokeWidth="1.5" strokeDasharray="5 3" />
       </svg>
     );
   }
 
   return (
     <svg viewBox="0 0 320 156" className="w-full h-full object-cover" aria-hidden="true">
-      <rect width="320" height="156" fill="#F6F6F6" />
+      <rect width="320" height="156" className="fill-[#F6F6F6] dark:fill-[#090D16]" />
       <rect
         x="52"
         y="34"
         width="216"
         height="88"
-        fill="#FFFFFF"
-        stroke="#D8DCE0"
+        className="fill-white dark:fill-[#111827] stroke-[#D8DCE0] dark:stroke-[#1E293B]"
         strokeWidth="1.5"
       />
-      <rect x="78" y="60" width="48" height="36" fill="#141414" />
-      <rect x="194" y="60" width="48" height="36" fill="#B80000" />
-      <line x1="126" y1="78" x2="188" y2="78" stroke="#141414" strokeWidth="2" />
-      <polygon points="193,78 185,74 185,82" fill="#141414" />
+      <rect x="78" y="60" width="48" height="36" className="fill-[#141414] dark:fill-[#38BDF8]" />
+      <rect x="194" y="60" width="48" height="36" className="fill-[#B80000] dark:fill-[#0284C7]" />
+      <line x1="126" y1="78" x2="188" y2="78" className="stroke-[#141414] dark:stroke-[#E2E8F0]" strokeWidth="2" />
+      <polygon points="193,78 185,74 185,82" className="fill-[#141414] dark:fill-[#E2E8F0]" />
       <path
         d="M218 60 C218 40 102 40 102 60"
         fill="none"
-        stroke="#54565A"
+        className="stroke-[#54565A] dark:stroke-[#94A3B8]"
         strokeWidth="1.6"
         strokeDasharray="5 3"
       />
@@ -639,16 +637,16 @@ export const SimulatorCardThumbnail: React.FC<{
   if (mode === 0) {
     return (
       <svg viewBox="0 0 320 144" className="w-full h-full object-cover" aria-hidden="true">
-        <rect width="320" height="144" fill="#F6F6F6" />
-        <line x1="0" y1="72" x2="320" y2="72" stroke="#141414" strokeOpacity="0.07" strokeDasharray="4 4" />
-        <rect x="136" y="20" width="48" height="104" rx="14" fill="#FFFFFF" stroke="#141414" strokeWidth="2" />
+        <rect width="320" height="144" className="fill-[#F6F6F6] dark:fill-[#090D16]" />
+        <line x1="0" y1="72" x2="320" y2="72" className="stroke-[#141414] dark:stroke-[#38BDF8]" strokeOpacity="0.12" strokeDasharray="4 4" />
+        <rect x="136" y="20" width="48" height="104" rx="14" className="fill-white dark:fill-[#111827] stroke-[#141414] dark:stroke-[#E2E8F0]" strokeWidth="2" />
         {[42, 62, 82, 102].map((y) => (
-          <line key={y} x1="142" y1={y} x2="178" y2={y} stroke="#141414" strokeOpacity="0.35" strokeWidth="1.5" />
+          <line key={y} x1="142" y1={y} x2="178" y2={y} className="stroke-[#141414] dark:stroke-[#94A3B8]" strokeOpacity="0.4" strokeWidth="1.5" />
         ))}
-        <line x1="72" y1="72" x2="136" y2="72" stroke="#B80000" strokeWidth="2" />
-        <polygon points="136,72 128,68 128,76" fill="#B80000" />
-        <line x1="184" y1="38" x2="248" y2="38" stroke="#141414" strokeWidth="2" />
-        <line x1="184" y1="106" x2="248" y2="106" stroke="#B80000" strokeWidth="2" />
+        <line x1="72" y1="72" x2="136" y2="72" className="stroke-[#B80000] dark:stroke-[#38BDF8]" strokeWidth="2" />
+        <polygon points="136,72 128,68 128,76" className="fill-[#B80000] dark:fill-[#38BDF8]" />
+        <line x1="184" y1="38" x2="248" y2="38" className="stroke-[#141414] dark:stroke-[#E2E8F0]" strokeWidth="2" />
+        <line x1="184" y1="106" x2="248" y2="106" className="stroke-[#B80000] dark:stroke-[#F87171]" strokeWidth="2" />
       </svg>
     );
   }
@@ -656,27 +654,27 @@ export const SimulatorCardThumbnail: React.FC<{
   if (mode === 1) {
     return (
       <svg viewBox="0 0 320 144" className="w-full h-full object-cover" aria-hidden="true">
-        <rect width="320" height="144" fill="#F6F6F6" />
-        <rect x="122" y="34" width="76" height="82" rx="10" fill="#FFFFFF" stroke="#141414" strokeWidth="2" />
-        <line x1="160" y1="16" x2="160" y2="86" stroke="#141414" strokeWidth="1.8" />
-        <line x1="142" y1="86" x2="178" y2="86" stroke="#B80000" strokeWidth="2.4" />
-        <line x1="68" y1="54" x2="122" y2="54" stroke="#B80000" strokeWidth="2" />
-        <polygon points="122,54 114,50 114,58" fill="#B80000" />
-        <line x1="198" y1="96" x2="252" y2="96" stroke="#141414" strokeWidth="2" />
-        <polygon points="252,96 244,92 244,100" fill="#141414" />
+        <rect width="320" height="144" className="fill-[#F6F6F6] dark:fill-[#090D16]" />
+        <rect x="122" y="34" width="76" height="82" rx="10" className="fill-white dark:fill-[#111827] stroke-[#141414] dark:stroke-[#E2E8F0]" strokeWidth="2" />
+        <line x1="160" y1="16" x2="160" y2="86" className="stroke-[#141414] dark:stroke-[#E2E8F0]" strokeWidth="1.8" />
+        <line x1="142" y1="86" x2="178" y2="86" className="stroke-[#B80000] dark:stroke-[#38BDF8]" strokeWidth="2.4" />
+        <line x1="68" y1="54" x2="122" y2="54" className="stroke-[#B80000] dark:stroke-[#38BDF8]" strokeWidth="2" />
+        <polygon points="122,54 114,50 114,58" className="fill-[#B80000] dark:fill-[#38BDF8]" />
+        <line x1="198" y1="96" x2="252" y2="96" className="stroke-[#141414] dark:stroke-[#E2E8F0]" strokeWidth="2" />
+        <polygon points="252,96 244,92 244,100" className="fill-[#141414] dark:fill-[#E2E8F0]" />
       </svg>
     );
   }
 
   return (
     <svg viewBox="0 0 320 144" className="w-full h-full object-cover" aria-hidden="true">
-      <rect width="320" height="144" fill="#F6F6F6" />
-      <rect x="70" y="42" width="180" height="60" rx="22" fill="#FFFFFF" stroke="#141414" strokeWidth="2" />
-      <line x1="88" y1="62" x2="232" y2="62" stroke="#B80000" strokeWidth="1.8" />
-      <line x1="88" y1="72" x2="232" y2="72" stroke="#141414" strokeOpacity="0.45" strokeWidth="1.5" />
-      <line x1="88" y1="82" x2="232" y2="82" stroke="#B80000" strokeWidth="1.8" />
-      <line x1="112" y1="22" x2="112" y2="42" stroke="#141414" strokeWidth="1.8" />
-      <line x1="208" y1="102" x2="208" y2="122" stroke="#141414" strokeWidth="1.8" />
+      <rect width="320" height="144" className="fill-[#F6F6F6] dark:fill-[#090D16]" />
+      <rect x="70" y="42" width="180" height="60" rx="22" className="fill-white dark:fill-[#111827] stroke-[#141414] dark:stroke-[#E2E8F0]" strokeWidth="2" />
+      <line x1="88" y1="62" x2="232" y2="62" className="stroke-[#B80000] dark:stroke-[#38BDF8]" strokeWidth="1.8" />
+      <line x1="88" y1="72" x2="232" y2="72" className="stroke-[#141414] dark:stroke-[#94A3B8]" strokeOpacity="0.45" strokeWidth="1.5" />
+      <line x1="88" y1="82" x2="232" y2="82" className="stroke-[#B80000] dark:stroke-[#38BDF8]" strokeWidth="1.8" />
+      <line x1="112" y1="22" x2="112" y2="42" className="stroke-[#141414] dark:stroke-[#E2E8F0]" strokeWidth="1.8" />
+      <line x1="208" y1="102" x2="208" y2="122" className="stroke-[#141414] dark:stroke-[#E2E8F0]" strokeWidth="1.8" />
     </svg>
   );
 };
