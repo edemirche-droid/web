@@ -1,9 +1,11 @@
-import React, {useMemo, useState} from 'react';
+import React, {useMemo, useRef, useState} from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
   Download,
   Flame,
+  Minus,
+  Plus,
   RotateCcw,
   SlidersHorizontal,
 } from 'lucide-react';
@@ -36,8 +38,10 @@ interface CrudePreset {
 interface FractionCut {
   id: 'gas' | 'naphtha' | 'kerosene' | 'diesel' | 'residue';
   name: string;
+  shortName: string;
   boilingRange: string;
   carbons: string;
+  trayY: number;
   colorLight: string;
   colorDark: string;
   downstreamUnit: string;
@@ -76,8 +80,10 @@ const FRACTION_CUTS: FractionCut[] = [
   {
     id: 'gas',
     name: 'Rafineri Gazı & LPG',
+    shortName: 'LPG / Gaz',
     boilingRange: '< 40 °C',
     carbons: 'C₁ – C₄',
+    trayY: 38,
     colorLight: '#0284C7',
     colorDark: '#38BDF8',
     downstreamUnit: 'Gaz Geri Kazanım & Amina Yıkama Ünitesi',
@@ -88,8 +94,10 @@ const FRACTION_CUTS: FractionCut[] = [
   {
     id: 'naphtha',
     name: 'Hafif & Ağır Nafta',
+    shortName: 'Nafta',
     boilingRange: '40 – 180 °C',
     carbons: 'C₅ – C₁₀',
+    trayY: 82,
     colorLight: '#0D9488',
     colorDark: '#2DD4BF',
     downstreamUnit: 'Hidroişlem + Katalitik Reforming / İzomerizasyon',
@@ -100,8 +108,10 @@ const FRACTION_CUTS: FractionCut[] = [
   {
     id: 'kerosene',
     name: 'Kerosen (Jet Yakıtı)',
+    shortName: 'Kerosen',
     boilingRange: '180 – 250 °C',
     carbons: 'C₁₀ – C₁₆',
+    trayY: 130,
     colorLight: '#2563EB',
     colorDark: '#60A5FA',
     downstreamUnit: 'Hidrodesülfürizasyon (HDS) & Tatlılaştırma',
@@ -112,8 +122,10 @@ const FRACTION_CUTS: FractionCut[] = [
   {
     id: 'diesel',
     name: 'Motorin (Dizel)',
+    shortName: 'Motorin',
     boilingRange: '250 – 340 °C',
     carbons: 'C₁₄ – C₂₀',
+    trayY: 178,
     colorLight: '#D97706',
     colorDark: '#FBBF24',
     downstreamUnit: 'Derin Hidrodesülfürizasyon (< 10 ppm Kükürt)',
@@ -124,8 +136,10 @@ const FRACTION_CUTS: FractionCut[] = [
   {
     id: 'residue',
     name: 'Atmosferik Kalıntı',
+    shortName: 'Kalıntı',
     boilingRange: '> 340 °C',
     carbons: 'C₂₀+',
+    trayY: 230,
     colorLight: '#B80000',
     colorDark: '#F87171',
     downstreamUnit: 'Vakum Damıtma Kolonu (20–50 mmHg) & FCC / Gecikmeli Koklama',
@@ -135,18 +149,27 @@ const FRACTION_CUTS: FractionCut[] = [
   },
 ];
 
+const clamp = (val: number, min: number, max: number) =>
+  Math.min(max, Math.max(min, val));
+
 export const DistillationSimulator: React.FC = () => {
   const [simMode, setSimMode] = useState<SimMode>('mccabe');
   const [params, setParams] = useState<DistillationParams>(DEFAULT_PARAMS);
   const [selectedStageIdx, setSelectedStageIdx] = useState<number | null>(null);
   const [showStageTable, setShowStageTable] = useState<boolean>(false);
+  const [hoverCoord, setHoverCoord] = useState<{x: number; y: number} | null>(
+    null,
+  );
+  const svgRef = useRef<SVGSVGElement | null>(null);
 
   // Ham petrol atmosferik damıtma durumu
   const [crudeId, setCrudeId] = useState<CrudePreset['id']>('medium');
   const [furnaceTemp, setFurnaceTemp] = useState<number>(365);
   const [topPressure, setTopPressure] = useState<number>(1.2);
   const [crudeFeedRate, setCrudeFeedRate] = useState<number>(400);
-  const [refluxIntensity, setRefluxIntensity] = useState<'low' | 'std' | 'high'>('std');
+  const [refluxIntensity, setRefluxIntensity] = useState<
+    'low' | 'std' | 'high'
+  >('std');
   const [selectedCut, setSelectedCut] = useState<FractionCut['id']>('naphtha');
 
   const result = useMemo(() => solveMcCabeThiele(params), [params]);
@@ -192,6 +215,26 @@ export const DistillationSimulator: React.FC = () => {
   const toSvgX = (x: number) => plotLeft + Math.max(0, Math.min(1, x)) * plotW;
   const toSvgY = (y: number) => plotBottom - Math.max(0, Math.min(1, y)) * plotH;
 
+  const handlePlotMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const rect = svg.getBoundingClientRect();
+    const viewX = ((e.clientX - rect.left) / rect.width) * 520;
+    const viewY = ((e.clientY - rect.top) / rect.height) * 480;
+    if (
+      viewX >= plotLeft &&
+      viewX <= plotRight &&
+      viewY >= plotTop &&
+      viewY <= plotBottom
+    ) {
+      const xVal = (viewX - plotLeft) / plotW;
+      const yVal = (plotBottom - viewY) / plotH;
+      setHoverCoord({x: xVal, y: yVal});
+    } else {
+      setHoverCoord(null);
+    }
+  };
+
   const eqPath = useMemo(() => {
     const pts: string[] = [];
     for (let i = 0; i <= 80; i++) {
@@ -215,8 +258,8 @@ export const DistillationSimulator: React.FC = () => {
     CRUDE_PRESETS.find((c) => c.id === crudeId) ?? CRUDE_PRESETS[1];
 
   const crudeYields = useMemo(() => {
-    const tempDelta = (furnaceTemp - 365) * 0.22; // Sıcaklık arttıkça daha fazla ağır uçucu buharlaşır
-    const pressurePenalty = (topPressure - 1.2) * 3.2; // Basınç arttıkça buharlaşma baskılanır
+    const tempDelta = (furnaceTemp - 365) * 0.22;
+    const pressurePenalty = (topPressure - 1.2) * 3.2;
     const netVaporShift = tempDelta - pressurePenalty;
     const refluxSharpness =
       refluxIntensity === 'high' ? 1.0 : refluxIntensity === 'low' ? -0.8 : 0;
@@ -270,24 +313,34 @@ export const DistillationSimulator: React.FC = () => {
   const activeStageDetail =
     selectedStageIdx !== null ? result.stages[selectedStageIdx] ?? null : null;
 
+  // Dinamik kolon şematiği besleme rafı konumu (%)
+  const feedRatioY =
+    result.feasible && result.theoreticalStages > 1
+      ? clamp(
+          (result.feedStage - 0.5) / result.theoreticalStages,
+          0.18,
+          0.84,
+        )
+      : 0.5;
+
   return (
     <section
       aria-label="Etkileşimli Damıtma Simülasyonu"
-      className="bg-[#F8F9FA] dark:bg-[#0D1321] border border-[#D8DCE0] dark:border-[#1E293B]"
+      className="rounded-xl overflow-hidden bg-[#EFF6FF] dark:bg-[#08152B] border border-[#BFDBFE] dark:border-[#1E3A6D]"
     >
-      {/* Üst Mod Seçici Şerit */}
-      <div className="px-5 sm:px-6 py-4 bg-white dark:bg-[#111827] border-b border-[#D8DCE0] dark:border-[#1E293B] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      {/* Üst Kalibrasyon ve Mod Seçici Şeridi */}
+      <div className="px-5 sm:px-6 py-4 bg-white dark:bg-[#0B1C38] border-b border-[#BFDBFE] dark:border-[#1E3A6D] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <p className="text-xs font-mono font-semibold text-[#B80000] dark:text-[#38BDF8] mb-0.5">
-            Etkileşimli Proses Simülasyonu · Gerçek Zamanlı Çözücü
+          <p className="text-xs font-mono font-semibold text-[#1D4ED8] dark:text-[#38BDF8] mb-0.5">
+            Proses Kontrol Konsolu · Sabit Molar Taşma &amp; Rafinerik Kesim
           </p>
-          <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#141414] dark:text-[#F1F5F9]">
+          <h2 className="font-serif text-xl sm:text-2xl font-semibold tracking-tight text-[#0F172A] dark:text-[#F0F7FF]">
             Damıtma (Distilasyon) Simülatörü
           </h2>
         </div>
 
         <div
-          className="inline-flex p-1 bg-[#ECEEF0] dark:bg-[#090D16] border border-[#D8DCE0] dark:border-[#1E293B] self-start lg:self-auto"
+          className="inline-flex p-1 rounded-lg bg-[#EFF6FF] dark:bg-[#061124] border border-[#BFDBFE] dark:border-[#1E3A6D] self-start lg:self-auto"
           role="tablist"
           aria-label="Damıtma simülatörü modu"
         >
@@ -296,10 +349,10 @@ export const DistillationSimulator: React.FC = () => {
             role="tab"
             aria-selected={simMode === 'mccabe'}
             onClick={() => setSimMode('mccabe')}
-            className={`px-3.5 py-2 text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`px-3.5 py-2 rounded-md text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               simMode === 'mccabe'
-                ? 'bg-[#141414] text-white dark:bg-[#0284C7] dark:text-white'
-                : 'text-[#54565A] dark:text-[#94A3B8] hover:text-[#141414] dark:hover:text-white'
+                ? 'bg-[#1D4ED8] text-white dark:bg-[#0284C7] dark:text-white'
+                : 'text-[#475569] dark:text-[#93C5FD] hover:text-[#1D4ED8] dark:hover:text-white'
             }`}
           >
             İkili Damıtma (McCabe–Thiele)
@@ -309,10 +362,10 @@ export const DistillationSimulator: React.FC = () => {
             role="tab"
             aria-selected={simMode === 'petroleum'}
             onClick={() => setSimMode('petroleum')}
-            className={`px-3.5 py-2 text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`px-3.5 py-2 rounded-md text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               simMode === 'petroleum'
-                ? 'bg-[#141414] text-white dark:bg-[#0284C7] dark:text-white'
-                : 'text-[#54565A] dark:text-[#94A3B8] hover:text-[#141414] dark:hover:text-white'
+                ? 'bg-[#1D4ED8] text-white dark:bg-[#0284C7] dark:text-white'
+                : 'text-[#475569] dark:text-[#93C5FD] hover:text-[#1D4ED8] dark:hover:text-white'
             }`}
           >
             Ham Petrol Ayrımsal Damıtma
@@ -323,10 +376,10 @@ export const DistillationSimulator: React.FC = () => {
       {simMode === 'mccabe' ? (
         <div className="grid grid-cols-1 lg:grid-cols-12">
           {/* Sol: Parametre Kontrol Paneli */}
-          <div className="lg:col-span-4 p-5 sm:p-6 bg-white dark:bg-[#111827] border-b lg:border-b-0 lg:border-r border-[#D8DCE0] dark:border-[#1E293B] space-y-5">
-            <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#E2E4E6] dark:border-[#1E293B]">
-              <div className="inline-flex items-center gap-2 text-xs font-bold text-[#141414] dark:text-[#F1F5F9]">
-                <SlidersHorizontal className="w-4 h-4 text-[#B80000] dark:text-[#38BDF8]" />
+          <div className="lg:col-span-4 p-5 sm:p-6 bg-white dark:bg-[#0B1C38] border-b lg:border-b-0 lg:border-r border-[#BFDBFE] dark:border-[#1E3A6D] space-y-5">
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#DBEAFE] dark:border-[#1E3A6D]">
+              <div className="inline-flex items-center gap-2 text-xs font-bold text-[#0F172A] dark:text-[#EFF6FF]">
+                <SlidersHorizontal className="w-4 h-4 text-[#1D4ED8] dark:text-[#38BDF8]" />
                 <span>İşletme Parametreleri</span>
               </div>
 
@@ -334,7 +387,7 @@ export const DistillationSimulator: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleReset}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold border border-[#D8DCE0] dark:border-[#334155] text-[#3F4347] dark:text-[#CBD5E1] hover:bg-[#F6F6F6] dark:hover:bg-[#1E293B] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded text-[11px] font-semibold border border-[#BFDBFE] dark:border-[#1E3A6D] text-[#1E3A8A] dark:text-[#BAE6FD] hover:bg-[#EFF6FF] dark:hover:bg-[#11274D] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <RotateCcw className="w-3 h-3" />
                   <span>Sıfırla</span>
@@ -343,7 +396,7 @@ export const DistillationSimulator: React.FC = () => {
                   type="button"
                   onClick={handleDownloadCsv}
                   disabled={!result.feasible}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold bg-[#141414] text-white dark:bg-[#0284C7] dark:text-white disabled:opacity-40 hover:bg-[#2E3033] dark:hover:bg-[#0369A1] transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-not-allowed"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded text-[11px] font-semibold bg-[#1D4ED8] text-white dark:bg-[#0284C7] dark:text-white disabled:opacity-40 hover:bg-[#1E40AF] dark:hover:bg-[#38BDF8] dark:hover:text-[#061124] transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-not-allowed"
                 >
                   <Download className="w-3 h-3" />
                   <span>CSV İndir</span>
@@ -355,7 +408,7 @@ export const DistillationSimulator: React.FC = () => {
             <div className="space-y-1.5">
               <label
                 htmlFor="mixture-preset"
-                className="block text-xs font-semibold text-[#141414] dark:text-[#E2E8F0]"
+                className="block text-xs font-semibold text-[#0F172A] dark:text-[#EFF6FF]"
               >
                 İkili Karışım Sistemi
               </label>
@@ -363,7 +416,7 @@ export const DistillationSimulator: React.FC = () => {
                 id="mixture-preset"
                 value={params.presetId}
                 onChange={(e) => handlePresetChange(e.target.value)}
-                className="w-full px-3 py-2 text-xs font-medium bg-[#F8F9FA] dark:bg-[#090D16] border border-[#D8DCE0] dark:border-[#334155] text-[#141414] dark:text-[#F1F5F9]"
+                className="w-full px-3 py-2 rounded-md text-xs font-medium bg-[#EFF6FF] dark:bg-[#061124] border border-[#BFDBFE] dark:border-[#1E3A6D] text-[#0F172A] dark:text-[#EFF6FF]"
               >
                 {MIXTURE_PRESETS.map((preset) => (
                   <option key={preset.id} value={preset.id}>
@@ -371,24 +424,55 @@ export const DistillationSimulator: React.FC = () => {
                   </option>
                 ))}
               </select>
-              <p className="text-[11px] text-[#54565A] dark:text-[#94A3B8]">
+              <p className="text-[11px] text-[#475569] dark:text-[#93C5FD]">
                 {MIXTURE_PRESETS.find((p) => p.id === params.presetId)?.note}
               </p>
             </div>
 
-            {/* Kaydırıcılar */}
+            {/* Hassas Kaydırıcılar + Stepper Düğmeleri */}
             <div className="space-y-4">
-              <div>
-                <div className="flex justify-between text-xs mb-1">
+              {/* Bağıl Uçuculuk */}
+              <div className="p-3 rounded-lg bg-[#EFF6FF] dark:bg-[#061124] border border-[#DBEAFE] dark:border-[#1E3A6D] space-y-2">
+                <div className="flex items-center justify-between gap-2 text-xs">
                   <label
                     htmlFor="slider-alpha"
-                    className="font-semibold text-[#141414] dark:text-[#E2E8F0]"
+                    className="font-semibold text-[#0F172A] dark:text-[#EFF6FF]"
                   >
                     Bağıl Uçuculuk (α)
                   </label>
-                  <span className="font-mono tabular-nums font-semibold text-[#B80000] dark:text-[#38BDF8]">
-                    {params.alpha.toFixed(2)}
-                  </span>
+                  <div className="inline-flex items-center gap-1">
+                    <button
+                      type="button"
+                      aria-label="Bağıl uçuculuğu azalt"
+                      onClick={() =>
+                        setParams((p) => ({
+                          ...p,
+                          presetId: 'ozel',
+                          alpha: Number(clamp(p.alpha - 0.05, 1.1, 5.0).toFixed(2)),
+                        }))
+                      }
+                      className="w-6 h-6 rounded border border-[#BFDBFE] dark:border-[#1E3A6D] flex items-center justify-center text-[#1E3A8A] dark:text-[#BAE6FD] hover:border-[#1D4ED8] dark:hover:border-[#38BDF8] cursor-pointer"
+                    >
+                      <Minus className="w-3 h-3" />
+                    </button>
+                    <span className="w-12 text-center font-mono tabular-nums font-bold text-[#1D4ED8] dark:text-[#38BDF8]">
+                      {params.alpha.toFixed(2)}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label="Bağıl uçuculuğu artır"
+                      onClick={() =>
+                        setParams((p) => ({
+                          ...p,
+                          presetId: 'ozel',
+                          alpha: Number(clamp(p.alpha + 0.05, 1.1, 5.0).toFixed(2)),
+                        }))
+                      }
+                      className="w-6 h-6 rounded border border-[#BFDBFE] dark:border-[#1E3A6D] flex items-center justify-center text-[#1E3A8A] dark:text-[#BAE6FD] hover:border-[#1D4ED8] dark:hover:border-[#38BDF8] cursor-pointer"
+                    >
+                      <Plus className="w-3 h-3" />
+                    </button>
+                  </div>
                 </div>
                 <input
                   id="slider-alpha"
@@ -404,21 +488,58 @@ export const DistillationSimulator: React.FC = () => {
                       alpha: Number(e.target.value),
                     }))
                   }
-                  className="w-full accent-[#B80000] dark:accent-[#38BDF8] cursor-pointer"
+                  className="chem-slider"
                 />
+                <div className="flex justify-between text-[10px] font-mono tabular-nums text-[#475569] dark:text-[#7DD3FC]">
+                  <span>1.10 (Zor Ayrım)</span>
+                  <span>5.00 (Yüksek Seçicilik)</span>
+                </div>
               </div>
 
-              <div>
-                <div className="flex justify-between text-xs mb-1">
+              {/* Geri Akış Oranı */}
+              <div className="p-3 rounded-lg bg-[#EFF6FF] dark:bg-[#061124] border border-[#DBEAFE] dark:border-[#1E3A6D] space-y-2">
+                <div className="flex items-center justify-between gap-2 text-xs">
                   <label
                     htmlFor="slider-reflux"
-                    className="font-semibold text-[#141414] dark:text-[#E2E8F0]"
+                    className="font-semibold text-[#0F172A] dark:text-[#EFF6FF]"
                   >
                     Geri Akış Oranı (R = L/D)
                   </label>
-                  <span className="font-mono tabular-nums font-semibold text-[#B80000] dark:text-[#38BDF8]">
-                    {params.refluxRatio.toFixed(2)}
-                  </span>
+                  <div className="inline-flex items-center gap-1">
+                    <button
+                      type="button"
+                      aria-label="Geri akış oranını azalt"
+                      onClick={() =>
+                        setParams((p) => ({
+                          ...p,
+                          refluxRatio: Number(
+                            clamp(p.refluxRatio - 0.1, 0.5, 8.0).toFixed(2),
+                          ),
+                        }))
+                      }
+                      className="w-6 h-6 rounded border border-[#BFDBFE] dark:border-[#1E3A6D] flex items-center justify-center text-[#1E3A8A] dark:text-[#BAE6FD] hover:border-[#1D4ED8] dark:hover:border-[#38BDF8] cursor-pointer"
+                    >
+                      <Minus className="w-3 h-3" />
+                    </button>
+                    <span className="w-12 text-center font-mono tabular-nums font-bold text-[#1D4ED8] dark:text-[#38BDF8]">
+                      {params.refluxRatio.toFixed(2)}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label="Geri akış oranını artır"
+                      onClick={() =>
+                        setParams((p) => ({
+                          ...p,
+                          refluxRatio: Number(
+                            clamp(p.refluxRatio + 0.1, 0.5, 8.0).toFixed(2),
+                          ),
+                        }))
+                      }
+                      className="w-6 h-6 rounded border border-[#BFDBFE] dark:border-[#1E3A6D] flex items-center justify-center text-[#1E3A8A] dark:text-[#BAE6FD] hover:border-[#1D4ED8] dark:hover:border-[#38BDF8] cursor-pointer"
+                    >
+                      <Plus className="w-3 h-3" />
+                    </button>
+                  </div>
                 </div>
                 <input
                   id="slider-reflux"
@@ -433,99 +554,108 @@ export const DistillationSimulator: React.FC = () => {
                       refluxRatio: Number(e.target.value),
                     }))
                   }
-                  className="w-full accent-[#B80000] dark:accent-[#38BDF8] cursor-pointer"
+                  className="chem-slider"
                 />
-              </div>
-
-              <div>
-                <div className="flex justify-between text-xs mb-1">
-                  <label
-                    htmlFor="slider-zf"
-                    className="font-semibold text-[#141414] dark:text-[#E2E8F0]"
-                  >
-                    Besleme Bileşimi (z_F mol kesri)
-                  </label>
-                  <span className="font-mono tabular-nums font-semibold text-[#141414] dark:text-[#F1F5F9]">
-                    {params.zF.toFixed(2)}
-                  </span>
+                <div className="flex justify-between text-[10px] font-mono tabular-nums text-[#475569] dark:text-[#7DD3FC]">
+                  <span>0.50</span>
+                  <span>R_min = {result.rMin.toFixed(2)}</span>
+                  <span>8.00</span>
                 </div>
-                <input
-                  id="slider-zf"
-                  type="range"
-                  min={0.1}
-                  max={0.85}
-                  step={0.01}
-                  value={params.zF}
-                  onChange={(e) =>
-                    setParams((p) => ({...p, zF: Number(e.target.value)}))
-                  }
-                  className="w-full accent-[#B80000] dark:accent-[#38BDF8] cursor-pointer"
-                />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              {/* Besleme ve Ürün Bileşimleri */}
+              <div className="p-3 rounded-lg bg-[#EFF6FF] dark:bg-[#061124] border border-[#DBEAFE] dark:border-[#1E3A6D] space-y-3">
                 <div>
                   <div className="flex justify-between text-xs mb-1">
                     <label
-                      htmlFor="slider-xd"
-                      className="font-semibold text-[#141414] dark:text-[#E2E8F0]"
+                      htmlFor="slider-zf"
+                      className="font-semibold text-[#0F172A] dark:text-[#EFF6FF]"
                     >
-                      Distilat (x_D)
+                      Besleme Bileşimi (z_F)
                     </label>
-                    <span className="font-mono tabular-nums font-semibold text-[#141414] dark:text-[#F1F5F9]">
-                      {params.xD.toFixed(2)}
+                    <span className="font-mono tabular-nums font-semibold text-[#0F172A] dark:text-[#EFF6FF]">
+                      {params.zF.toFixed(2)} mol
                     </span>
                   </div>
                   <input
-                    id="slider-xd"
+                    id="slider-zf"
                     type="range"
-                    min={0.6}
-                    max={0.99}
+                    min={0.1}
+                    max={0.85}
                     step={0.01}
-                    value={params.xD}
+                    value={params.zF}
                     onChange={(e) =>
-                      setParams((p) => ({...p, xD: Number(e.target.value)}))
+                      setParams((p) => ({...p, zF: Number(e.target.value)}))
                     }
-                    className="w-full accent-[#B80000] dark:accent-[#38BDF8] cursor-pointer"
+                    className="chem-slider"
                   />
                 </div>
 
-                <div>
-                  <div className="flex justify-between text-xs mb-1">
-                    <label
-                      htmlFor="slider-xb"
-                      className="font-semibold text-[#141414] dark:text-[#E2E8F0]"
-                    >
-                      Dip Ürün (x_B)
-                    </label>
-                    <span className="font-mono tabular-nums font-semibold text-[#141414] dark:text-[#F1F5F9]">
-                      {params.xB.toFixed(2)}
-                    </span>
+                <div className="grid grid-cols-2 gap-3 pt-1">
+                  <div>
+                    <div className="flex justify-between text-xs mb-1">
+                      <label
+                        htmlFor="slider-xd"
+                        className="font-semibold text-[#0F172A] dark:text-[#EFF6FF]"
+                      >
+                        x_D (Tepe)
+                      </label>
+                      <span className="font-mono tabular-nums font-semibold text-[#0F172A] dark:text-[#EFF6FF]">
+                        {params.xD.toFixed(2)}
+                      </span>
+                    </div>
+                    <input
+                      id="slider-xd"
+                      type="range"
+                      min={0.6}
+                      max={0.99}
+                      step={0.01}
+                      value={params.xD}
+                      onChange={(e) =>
+                        setParams((p) => ({...p, xD: Number(e.target.value)}))
+                      }
+                      className="chem-slider"
+                    />
                   </div>
-                  <input
-                    id="slider-xb"
-                    type="range"
-                    min={0.01}
-                    max={0.4}
-                    step={0.01}
-                    value={params.xB}
-                    onChange={(e) =>
-                      setParams((p) => ({...p, xB: Number(e.target.value)}))
-                    }
-                    className="w-full accent-[#B80000] dark:accent-[#38BDF8] cursor-pointer"
-                  />
+
+                  <div>
+                    <div className="flex justify-between text-xs mb-1">
+                      <label
+                        htmlFor="slider-xb"
+                        className="font-semibold text-[#0F172A] dark:text-[#EFF6FF]"
+                      >
+                        x_B (Dip)
+                      </label>
+                      <span className="font-mono tabular-nums font-semibold text-[#0F172A] dark:text-[#EFF6FF]">
+                        {params.xB.toFixed(2)}
+                      </span>
+                    </div>
+                    <input
+                      id="slider-xb"
+                      type="range"
+                      min={0.01}
+                      max={0.4}
+                      step={0.01}
+                      value={params.xB}
+                      onChange={(e) =>
+                        setParams((p) => ({...p, xB: Number(e.target.value)}))
+                      }
+                      className="chem-slider"
+                    />
+                  </div>
                 </div>
               </div>
 
+              {/* Besleme Termal Durumu q */}
               <div>
-                <div className="flex justify-between text-xs mb-1">
+                <div className="flex justify-between text-xs mb-1.5">
                   <label
                     htmlFor="slider-q"
-                    className="font-semibold text-[#141414] dark:text-[#E2E8F0]"
+                    className="font-semibold text-[#0F172A] dark:text-[#EFF6FF]"
                   >
                     Besleme Termal Durumu (q)
                   </label>
-                  <span className="font-mono tabular-nums font-semibold text-[#141414] dark:text-[#F1F5F9]">
+                  <span className="font-mono tabular-nums font-semibold text-[#0F172A] dark:text-[#EFF6FF]">
                     {params.q.toFixed(2)}
                   </span>
                 </div>
@@ -539,13 +669,13 @@ export const DistillationSimulator: React.FC = () => {
                   onChange={(e) =>
                     setParams((p) => ({...p, q: Number(e.target.value)}))
                   }
-                  className="w-full accent-[#B80000] dark:accent-[#38BDF8] cursor-pointer"
+                  className="chem-slider"
                 />
-                <div className="flex flex-wrap gap-1.5 mt-1.5">
+                <div className="grid grid-cols-3 gap-1.5 mt-2">
                   {[
-                    {label: 'Doymuş Buhar (q=0)', val: 0},
-                    {label: 'Karışım (q=0.5)', val: 0.5},
-                    {label: 'Doymuş Sıvı (q=1)', val: 1.0},
+                    {label: 'Buhar (q=0)', val: 0},
+                    {label: 'Karışım (0.5)', val: 0.5},
+                    {label: 'Sıvı (q=1)', val: 1.0},
                   ].map((preset) => (
                     <button
                       key={preset.val}
@@ -553,10 +683,10 @@ export const DistillationSimulator: React.FC = () => {
                       onClick={() =>
                         setParams((p) => ({...p, q: preset.val}))
                       }
-                      className={`px-2 py-1 text-[11px] font-medium border transition-colors cursor-pointer ${
+                      className={`px-2 py-1.5 rounded text-[11px] font-mono font-medium border transition-colors cursor-pointer whitespace-nowrap ${
                         Math.abs(params.q - preset.val) < 0.01
-                          ? 'bg-[#141414] text-white border-[#141414] dark:bg-[#38BDF8] dark:text-[#090D16] dark:border-[#38BDF8]'
-                          : 'bg-[#F8F9FA] dark:bg-[#090D16] border-[#D8DCE0] dark:border-[#334155] text-[#54565A] dark:text-[#94A3B8]'
+                          ? 'bg-[#1D4ED8] text-white border-[#1D4ED8] dark:bg-[#0284C7] dark:text-white dark:border-[#38BDF8]'
+                          : 'bg-[#EFF6FF] dark:bg-[#061124] border-[#BFDBFE] dark:border-[#1E3A6D] text-[#1E3A8A] dark:text-[#93C5FD]'
                       }`}
                     >
                       {preset.label}
@@ -565,15 +695,16 @@ export const DistillationSimulator: React.FC = () => {
                 </div>
               </div>
 
+              {/* Besleme Debisi */}
               <div>
-                <div className="flex justify-between text-xs mb-1">
+                <div className="flex justify-between text-xs mb-1.5">
                   <label
                     htmlFor="slider-feed"
-                    className="font-semibold text-[#141414] dark:text-[#E2E8F0]"
+                    className="font-semibold text-[#0F172A] dark:text-[#EFF6FF]"
                   >
                     Besleme Debisi (F)
                   </label>
-                  <span className="font-mono tabular-nums font-semibold text-[#141414] dark:text-[#F1F5F9]">
+                  <span className="font-mono tabular-nums font-semibold text-[#0F172A] dark:text-[#EFF6FF]">
                     {params.feedFlow} kmol/h
                   </span>
                 </div>
@@ -590,20 +721,20 @@ export const DistillationSimulator: React.FC = () => {
                       feedFlow: Number(e.target.value),
                     }))
                   }
-                  className="w-full accent-[#B80000] dark:accent-[#38BDF8] cursor-pointer"
+                  className="chem-slider"
                 />
               </div>
             </div>
           </div>
 
-          {/* Sağ: Canlı x-y Grafik ve Metrik Çıkışı */}
+          {/* Sağ: Canlı x-y Grafik, Dinamik Kolon Şematiği ve Metrikler */}
           <div className="lg:col-span-8 p-5 sm:p-6 space-y-5">
-            {/* Durum Çubuğu */}
+            {/* Durum Çubuğu (Renk + Metin + İkon) */}
             <div
-              className={`px-4 py-3 border flex flex-wrap items-center justify-between gap-3 ${
+              className={`px-4 py-3 rounded-lg border flex flex-wrap items-center justify-between gap-3 ${
                 result.feasible
-                  ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/70 text-emerald-900 dark:text-emerald-200'
-                  : 'bg-amber-50/80 dark:bg-amber-950/30 border-amber-300 dark:border-amber-800/70 text-amber-900 dark:text-amber-200'
+                  ? 'bg-emerald-50/80 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/70 text-emerald-900 dark:text-emerald-200'
+                  : 'bg-amber-50/90 dark:bg-amber-950/30 border-amber-300 dark:border-amber-800/70 text-amber-900 dark:text-amber-200'
               }`}
             >
               <div className="flex items-center gap-2 text-xs font-semibold">
@@ -619,23 +750,54 @@ export const DistillationSimulator: React.FC = () => {
               </span>
             </div>
 
-            {/* Grafik + Yan Bilgi */}
+            {/* Grafik + Dinamik Kolon Şematiği */}
             <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-              <div className="xl:col-span-8 bg-white dark:bg-[#111827] border border-[#D8DCE0] dark:border-[#1E293B] p-4">
-                <div className="flex items-center justify-between text-[11px] font-mono text-[#54565A] dark:text-[#94A3B8] pb-2 mb-2 border-b border-[#E2E4E6] dark:border-[#1E293B]">
-                  <span>McCabe–Thiele x–y Denge &amp; İşletme Diyagramı</span>
+              <div className="xl:col-span-8 rounded-lg bg-white dark:bg-[#0B1C38] border border-[#BFDBFE] dark:border-[#1E3A6D] p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-[#475569] dark:text-[#93C5FD] pb-2.5 mb-2 border-b border-[#DBEAFE] dark:border-[#1E3A6D]">
+                  <span className="font-semibold text-[#0F172A] dark:text-[#EFF6FF]">
+                    McCabe–Thiele x–y Diyagramı
+                  </span>
                   <span className="tabular-nums">
-                    α = {params.alpha.toFixed(2)} · R = {params.refluxRatio.toFixed(2)}
+                    {hoverCoord
+                      ? `x: ${hoverCoord.x.toFixed(3)} · y: ${hoverCoord.y.toFixed(3)} · y*: ${equilibriumY(hoverCoord.x, params.alpha).toFixed(3)}`
+                      : `α = ${params.alpha.toFixed(2)} · R = ${params.refluxRatio.toFixed(2)}`}
                   </span>
                 </div>
 
                 <svg
+                  ref={svgRef}
                   viewBox="0 0 520 480"
-                  className="w-full h-auto text-[#141414] dark:text-[#E2E8F0]"
+                  onMouseMove={handlePlotMouseMove}
+                  onMouseLeave={() => setHoverCoord(null)}
+                  className="w-full h-auto text-[#0F172A] dark:text-[#E0F2FE] cursor-crosshair select-none"
                   role="img"
                   aria-label="McCabe-Thiele İkili Damıtma Diyagramı"
                 >
-                  {/* Koordinat ızgarası */}
+                  {/* İnce alt koordinat ızgarası (0.1 aralıklarla) */}
+                  {[0.1, 0.3, 0.5, 0.7, 0.9].map((subTick) => (
+                    <g key={`sub-${subTick}`}>
+                      <line
+                        x1={toSvgX(subTick)}
+                        y1={plotTop}
+                        x2={toSvgX(subTick)}
+                        y2={plotBottom}
+                        stroke="currentColor"
+                        strokeOpacity="0.045"
+                        strokeWidth="1"
+                      />
+                      <line
+                        x1={plotLeft}
+                        y1={toSvgY(subTick)}
+                        x2={plotRight}
+                        y2={toSvgY(subTick)}
+                        stroke="currentColor"
+                        strokeOpacity="0.045"
+                        strokeWidth="1"
+                      />
+                    </g>
+                  ))}
+
+                  {/* Ana koordinat ızgarası */}
                   {[0, 0.2, 0.4, 0.6, 0.8, 1.0].map((tick) => {
                     const gx = toSvgX(tick);
                     const gy = toSvgY(tick);
@@ -647,7 +809,7 @@ export const DistillationSimulator: React.FC = () => {
                           x2={gx}
                           y2={plotBottom}
                           stroke="currentColor"
-                          strokeOpacity={tick === 0 || tick === 1 ? '0.28' : '0.09'}
+                          strokeOpacity={tick === 0 || tick === 1 ? '0.32' : '0.11'}
                           strokeWidth="1"
                         />
                         <line
@@ -656,7 +818,7 @@ export const DistillationSimulator: React.FC = () => {
                           x2={plotRight}
                           y2={gy}
                           stroke="currentColor"
-                          strokeOpacity={tick === 0 || tick === 1 ? '0.28' : '0.09'}
+                          strokeOpacity={tick === 0 || tick === 1 ? '0.32' : '0.11'}
                           strokeWidth="1"
                         />
                         <text
@@ -665,7 +827,7 @@ export const DistillationSimulator: React.FC = () => {
                           textAnchor="middle"
                           fontSize="10"
                           className="font-mono fill-current"
-                          opacity="0.7"
+                          opacity="0.72"
                         >
                           {tick.toFixed(1)}
                         </text>
@@ -675,7 +837,7 @@ export const DistillationSimulator: React.FC = () => {
                           textAnchor="end"
                           fontSize="10"
                           className="font-mono fill-current"
-                          opacity="0.7"
+                          opacity="0.72"
                         >
                           {tick.toFixed(1)}
                         </text>
@@ -692,7 +854,7 @@ export const DistillationSimulator: React.FC = () => {
                     stroke="currentColor"
                     strokeOpacity="0.35"
                     strokeDasharray="5 4"
-                    strokeWidth="1.3"
+                    strokeWidth="1.2"
                   />
 
                   {/* Denge eğrisi */}
@@ -701,7 +863,7 @@ export const DistillationSimulator: React.FC = () => {
                     fill="none"
                     stroke="#38BDF8"
                     strokeWidth="2.5"
-                    className="stroke-[#B80000] dark:stroke-[#38BDF8]"
+                    className="stroke-[#1D4ED8] dark:stroke-[#38BDF8]"
                   />
 
                   {/* q-doğrusu */}
@@ -731,7 +893,7 @@ export const DistillationSimulator: React.FC = () => {
                         y1={toSvgY(params.xB)}
                         x2={toSvgX(result.xIntersect)}
                         y2={toSvgY(result.yIntersect)}
-                        stroke="#94A3B8"
+                        stroke="#60A5FA"
                         strokeWidth="2"
                       />
                     </>
@@ -758,10 +920,10 @@ export const DistillationSimulator: React.FC = () => {
                         cx={toSvgX(pt.val)}
                         cy={toSvgY(pt.val)}
                         r="4"
-                        className="fill-[#B80000] dark:fill-[#F87171]"
+                        className="fill-[#2563EB] dark:fill-[#60A5FA]"
                       />
                       <text
-                        x={toSvgX(pt.val) + 6}
+                        x={toSvgX(pt.val) + 7}
                         y={toSvgY(pt.val) + 12}
                         fontSize="10"
                         fontWeight="600"
@@ -795,6 +957,36 @@ export const DistillationSimulator: React.FC = () => {
                       );
                     })}
 
+                  {/* Etkileşimli Nişangâh Çizgisi (Crosshair) */}
+                  {hoverCoord && (
+                    <g pointerEvents="none">
+                      <line
+                        x1={toSvgX(hoverCoord.x)}
+                        y1={plotTop}
+                        x2={toSvgX(hoverCoord.x)}
+                        y2={plotBottom}
+                        className="stroke-[#1D4ED8]/45 dark:stroke-[#38BDF8]/45"
+                        strokeDasharray="3 3"
+                        strokeWidth="1"
+                      />
+                      <line
+                        x1={plotLeft}
+                        y1={toSvgY(hoverCoord.y)}
+                        x2={plotRight}
+                        y2={toSvgY(hoverCoord.y)}
+                        className="stroke-[#1D4ED8]/45 dark:stroke-[#38BDF8]/45"
+                        strokeDasharray="3 3"
+                        strokeWidth="1"
+                      />
+                      <circle
+                        cx={toSvgX(hoverCoord.x)}
+                        cy={toSvgY(equilibriumY(hoverCoord.x, params.alpha))}
+                        r="3.5"
+                        className="fill-[#1D4ED8] dark:fill-[#38BDF8]"
+                      />
+                    </g>
+                  )}
+
                   {/* Eksen Başlıkları */}
                   <text
                     x={(plotLeft + plotRight) / 2}
@@ -820,13 +1012,13 @@ export const DistillationSimulator: React.FC = () => {
                 </svg>
 
                 {/* Grafik Lejantı */}
-                <div className="pt-3 mt-2 border-t border-[#E2E4E6] dark:border-[#1E293B] flex flex-wrap items-center gap-4 text-[11px] font-mono text-[#54565A] dark:text-[#94A3B8]">
+                <div className="pt-3 mt-2 border-t border-[#DBEAFE] dark:border-[#1E3A6D] flex flex-wrap items-center gap-4 text-[11px] font-mono text-[#475569] dark:text-[#93C5FD]">
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="w-3 h-0.5 bg-[#B80000] dark:bg-[#38BDF8]" />
-                    Denge Eğrisi (y*)
+                    <span className="w-3 h-0.5 bg-[#1D4ED8] dark:bg-[#38BDF8]" />
+                    Denge (y*)
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="w-3 h-0.5 bg-[#141414] dark:bg-[#E2E8F0]" />
+                    <span className="w-3 h-0.5 bg-[#0F172A] dark:bg-[#E0F2FE]" />
                     İşletme Doğruları
                   </span>
                   <span className="inline-flex items-center gap-1.5">
@@ -840,61 +1032,199 @@ export const DistillationSimulator: React.FC = () => {
                 </div>
               </div>
 
-              {/* Sağ Mini İnceleme Kutusu */}
+              {/* Sağ Kolon: Dinamik Kolon Şeması + Kütle Denkliği + Raf İncelemesi */}
               <div className="xl:col-span-4 space-y-4">
-                <div className="bg-white dark:bg-[#111827] border border-[#D8DCE0] dark:border-[#1E293B] p-4 space-y-3">
-                  <h3 className="text-xs font-mono font-semibold text-[#B80000] dark:text-[#38BDF8]">
+                {/* Canlı Kolon Şeması */}
+                <div className="rounded-lg bg-white dark:bg-[#0B1C38] border border-[#BFDBFE] dark:border-[#1E3A6D] p-4">
+                  <div className="flex items-center justify-between text-[11px] font-mono text-[#475569] dark:text-[#93C5FD] pb-2 mb-2 border-b border-[#DBEAFE] dark:border-[#1E3A6D]">
+                    <span className="font-semibold text-[#1D4ED8] dark:text-[#38BDF8]">
+                      Kolon Profili
+                    </span>
+                    <span className="tabular-nums">
+                      {result.feasible
+                        ? `${result.theoreticalStages} Raf`
+                        : 'Tanımsız'}
+                    </span>
+                  </div>
+                  <svg
+                    viewBox="0 0 220 140"
+                    className="w-full h-auto text-[#0F172A] dark:text-[#E0F2FE]"
+                    aria-hidden="true"
+                  >
+                    <rect
+                      x="78"
+                      y="16"
+                      width="48"
+                      height="108"
+                      rx="10"
+                      className="fill-[#EFF6FF] dark:fill-[#061124]"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                    />
+                    {[32, 46, 60, 74, 88, 102].map((trayY) => (
+                      <line
+                        key={trayY}
+                        x1="82"
+                        y1={trayY}
+                        x2="122"
+                        y2={trayY}
+                        stroke="currentColor"
+                        strokeOpacity="0.28"
+                        strokeWidth="1.2"
+                      />
+                    ))}
+                    {/* Dinamik Besleme Oku */}
+                    <line
+                      x1="14"
+                      y1={16 + feedRatioY * 108}
+                      x2="78"
+                      y2={16 + feedRatioY * 108}
+                      className="stroke-[#F59E0B]"
+                      strokeWidth="2"
+                    />
+                    <polygon
+                      points={`78,${16 + feedRatioY * 108} 71,${12 + feedRatioY * 108} 71,${20 + feedRatioY * 108}`}
+                      className="fill-[#F59E0B]"
+                    />
+                    <text
+                      x="8"
+                      y={10 + feedRatioY * 108}
+                      fontSize="8.5"
+                      className="font-mono fill-[#F59E0B]"
+                      fontWeight="600"
+                    >
+                      Raf {result.feasible ? result.feedStage : '—'}
+                    </text>
+
+                    {/* Tepe D ve Geri Akış R */}
+                    <polyline
+                      points="102,16 102,8 158,8 158,28"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                    />
+                    <circle
+                      cx="158"
+                      cy="36"
+                      r="8"
+                      className="fill-white dark:fill-[#061124] stroke-[#38BDF8]"
+                      strokeWidth="1.5"
+                    />
+                    <line
+                      x1="166"
+                      y1="36"
+                      x2="205"
+                      y2="36"
+                      className="stroke-[#38BDF8]"
+                      strokeWidth="1.6"
+                    />
+                    <text
+                      x="170"
+                      y="28"
+                      fontSize="8.5"
+                      className="font-mono fill-current"
+                    >
+                      D:{result.distillateFlow.toFixed(0)}
+                    </text>
+
+                    {/* Dip B */}
+                    <polyline
+                      points="102,124 102,132 158,132 158,112"
+                      fill="none"
+                      className="stroke-[#1D4ED8] dark:stroke-[#60A5FA]"
+                      strokeWidth="1.5"
+                    />
+                    <circle
+                      cx="158"
+                      cy="104"
+                      r="8"
+                      className="fill-white dark:fill-[#061124] stroke-[#1D4ED8] dark:stroke-[#60A5FA]"
+                      strokeWidth="1.5"
+                    />
+                    <line
+                      x1="166"
+                      y1="104"
+                      x2="205"
+                      y2="104"
+                      className="stroke-[#1D4ED8] dark:stroke-[#60A5FA]"
+                      strokeWidth="1.6"
+                    />
+                    <text
+                      x="170"
+                      y="96"
+                      fontSize="8.5"
+                      className="font-mono fill-[#1D4ED8] dark:fill-[#60A5FA]"
+                    >
+                      B:{result.bottomsFlow.toFixed(0)}
+                    </text>
+                  </svg>
+                </div>
+
+                {/* Kütle Denkliği */}
+                <div className="rounded-lg bg-white dark:bg-[#0B1C38] border border-[#BFDBFE] dark:border-[#1E3A6D] p-4 space-y-2.5">
+                  <h3 className="text-xs font-mono font-semibold text-[#1D4ED8] dark:text-[#38BDF8]">
                     Kütle Denkliği (F = D + B)
                   </h3>
-                  <dl className="space-y-2 text-xs">
+                  <dl className="space-y-1.5 text-xs">
                     <div className="flex justify-between">
-                      <dt className="text-[#54565A] dark:text-[#94A3B8]">Distilat (D)</dt>
-                      <dd className="font-mono tabular-nums font-bold text-[#141414] dark:text-[#F1F5F9]">
+                      <dt className="text-[#475569] dark:text-[#93C5FD]">
+                        Distilat (D)
+                      </dt>
+                      <dd className="font-mono tabular-nums font-bold text-[#0F172A] dark:text-[#EFF6FF]">
                         {result.distillateFlow.toFixed(1)} kmol/h
                       </dd>
                     </div>
                     <div className="flex justify-between">
-                      <dt className="text-[#54565A] dark:text-[#94A3B8]">Dip Ürün (B)</dt>
-                      <dd className="font-mono tabular-nums font-bold text-[#141414] dark:text-[#F1F5F9]">
+                      <dt className="text-[#475569] dark:text-[#93C5FD]">
+                        Dip Ürün (B)
+                      </dt>
+                      <dd className="font-mono tabular-nums font-bold text-[#0F172A] dark:text-[#EFF6FF]">
                         {result.bottomsFlow.toFixed(1)} kmol/h
                       </dd>
                     </div>
-                    <div className="flex justify-between pt-2 border-t border-[#E2E4E6] dark:border-[#1E293B]">
-                      <dt className="text-[#54565A] dark:text-[#94A3B8]">Zenginleştirme L / V</dt>
-                      <dd className="font-mono tabular-nums text-[#141414] dark:text-[#E2E8F0]">
-                        {result.liquidRectifying.toFixed(0)} / {result.vaporRectifying.toFixed(0)}
+                    <div className="flex justify-between pt-1.5 border-t border-[#DBEAFE] dark:border-[#1E3A6D]">
+                      <dt className="text-[#475569] dark:text-[#93C5FD]">
+                        Üst L / V
+                      </dt>
+                      <dd className="font-mono tabular-nums text-[#0F172A] dark:text-[#EFF6FF]">
+                        {result.liquidRectifying.toFixed(0)} /{' '}
+                        {result.vaporRectifying.toFixed(0)}
                       </dd>
                     </div>
                     <div className="flex justify-between">
-                      <dt className="text-[#54565A] dark:text-[#94A3B8]">Sıyırma L' / V'</dt>
-                      <dd className="font-mono tabular-nums text-[#141414] dark:text-[#E2E8F0]">
-                        {result.liquidStripping.toFixed(0)} / {result.vaporStripping.toFixed(0)}
+                      <dt className="text-[#475569] dark:text-[#93C5FD]">
+                        Alt L' / V'
+                      </dt>
+                      <dd className="font-mono tabular-nums text-[#0F172A] dark:text-[#EFF6FF]">
+                        {result.liquidStripping.toFixed(0)} /{' '}
+                        {result.vaporStripping.toFixed(0)}
                       </dd>
                     </div>
                   </dl>
                 </div>
 
-                <div className="bg-white dark:bg-[#111827] border border-[#D8DCE0] dark:border-[#1E293B] p-4 space-y-2">
-                  <h3 className="text-xs font-mono font-semibold text-[#54565A] dark:text-[#94A3B8]">
+                {/* Seçili Raf İncelemesi */}
+                <div className="rounded-lg bg-white dark:bg-[#0B1C38] border border-[#BFDBFE] dark:border-[#1E3A6D] p-4 space-y-2">
+                  <h3 className="text-xs font-mono font-semibold text-[#475569] dark:text-[#93C5FD]">
                     Seçili Raf İncelemesi
                   </h3>
                   {activeStageDetail ? (
-                    <div className="space-y-1.5 text-xs">
-                      <p className="font-bold text-[#141414] dark:text-[#F1F5F9]">
+                    <div className="space-y-1 text-xs">
+                      <p className="font-bold text-[#0F172A] dark:text-[#EFF6FF]">
                         {activeStageDetail.stageNumber}. Teorik Raf ·{' '}
-                        <span className="text-[#B80000] dark:text-[#38BDF8]">
+                        <span className="text-[#1D4ED8] dark:text-[#38BDF8]">
                           {activeStageDetail.zone}
                         </span>
                       </p>
-                      <p className="font-mono tabular-nums text-[#54565A] dark:text-[#CBD5E1]">
+                      <p className="font-mono tabular-nums text-[#475569] dark:text-[#BAE6FD]">
                         x_n = {activeStageDetail.xLiquid.toFixed(4)} · y_n ={' '}
                         {activeStageDetail.yVapor.toFixed(4)}
                       </p>
                     </div>
                   ) : (
-                    <p className="text-xs text-[#54565A] dark:text-[#94A3B8]">
-                      Grafikteki yeşil/sarı raf noktalarının üzerine gelerek o rafın
-                      sıvı (x_n) ve buhar (y_n) mol kesrini inceleyebilirsiniz.
+                    <p className="text-xs text-[#475569] dark:text-[#93C5FD]">
+                      Grafikteki raf noktalarının üzerine gelerek sıvı (x_n) ve
+                      buhar (y_n) mol kesrini inceleyin.
                     </p>
                   )}
                 </div>
@@ -902,7 +1232,7 @@ export const DistillationSimulator: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowStageTable((v) => !v)}
-                  className="w-full px-4 py-2.5 text-xs font-bold border border-[#D8DCE0] dark:border-[#334155] bg-white dark:bg-[#111827] text-[#141414] dark:text-[#F1F5F9] hover:bg-[#F6F6F6] dark:hover:bg-[#1E293B] transition-colors cursor-pointer"
+                  className="w-full px-4 py-2.5 rounded-lg text-xs font-bold border border-[#BFDBFE] dark:border-[#1E3A6D] bg-white dark:bg-[#0B1C38] text-[#0F172A] dark:text-[#EFF6FF] hover:bg-[#EFF6FF] dark:hover:bg-[#11274D] transition-colors cursor-pointer"
                 >
                   {showStageTable
                     ? 'Raf Tablosunu Gizle'
@@ -911,57 +1241,57 @@ export const DistillationSimulator: React.FC = () => {
               </div>
             </div>
 
-            {/* 4-Sütun KPI Şeridi */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-              <div className="bg-white dark:bg-[#111827] border border-[#D8DCE0] dark:border-[#1E293B] p-4">
-                <p className="text-[11px] font-mono text-[#54565A] dark:text-[#94A3B8]">
+            {/* 4-Sütun Kalibre KPI Şeridi */}
+            <div className="rounded-lg bg-white dark:bg-[#0B1C38] border border-[#BFDBFE] dark:border-[#1E3A6D] grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#DBEAFE] dark:divide-[#1E3A6D]">
+              <div className="p-4">
+                <p className="text-[11px] font-mono text-[#475569] dark:text-[#93C5FD]">
                   Teorik Raf Sayısı
                 </p>
-                <p className="text-2xl font-mono tabular-nums font-bold text-[#141414] dark:text-[#F1F5F9] mt-1">
+                <p className="text-2xl font-mono tabular-nums font-bold text-[#0F172A] dark:text-[#EFF6FF] mt-1">
                   {result.feasible ? result.theoreticalStages : '—'}
                 </p>
-                <p className="text-[11px] font-mono text-[#54565A] dark:text-[#94A3B8] mt-0.5">
+                <p className="text-[11px] font-mono tabular-nums text-[#475569] dark:text-[#93C5FD] mt-0.5">
                   {result.feasible
                     ? `Kesirli: ${result.exactStages.toFixed(2)}`
                     : 'Hesaplanamadı'}
                 </p>
               </div>
 
-              <div className="bg-white dark:bg-[#111827] border border-[#D8DCE0] dark:border-[#1E293B] p-4">
-                <p className="text-[11px] font-mono text-[#54565A] dark:text-[#94A3B8]">
+              <div className="p-4">
+                <p className="text-[11px] font-mono text-[#475569] dark:text-[#93C5FD]">
                   Besleme Rafı
                 </p>
-                <p className="text-2xl font-mono tabular-nums font-bold text-[#141414] dark:text-[#F1F5F9] mt-1">
+                <p className="text-2xl font-mono tabular-nums font-bold text-[#0F172A] dark:text-[#EFF6FF] mt-1">
                   {result.feasible ? `${result.feedStage}. raf` : '—'}
                 </p>
-                <p className="text-[11px] font-mono text-[#54565A] dark:text-[#94A3B8] mt-0.5">
+                <p className="text-[11px] font-mono text-[#475569] dark:text-[#93C5FD] mt-0.5">
                   Tepe = 1. raf
                 </p>
               </div>
 
-              <div className="bg-white dark:bg-[#111827] border border-[#D8DCE0] dark:border-[#1E293B] p-4">
-                <p className="text-[11px] font-mono text-[#54565A] dark:text-[#94A3B8]">
+              <div className="p-4">
+                <p className="text-[11px] font-mono text-[#475569] dark:text-[#93C5FD]">
                   Minimum Geri Akış
                 </p>
-                <p className="text-2xl font-mono tabular-nums font-bold text-[#B80000] dark:text-[#38BDF8] mt-1">
+                <p className="text-2xl font-mono tabular-nums font-bold text-[#1D4ED8] dark:text-[#38BDF8] mt-1">
                   {result.rMin.toFixed(2)}
                 </p>
-                <p className="text-[11px] font-mono text-[#54565A] dark:text-[#94A3B8] mt-0.5">
+                <p className="text-[11px] font-mono tabular-nums text-[#475569] dark:text-[#93C5FD] mt-0.5">
                   R / R_min ={' '}
                   {result.rMin > 0
-                    ? (params.refluxRatio / result.rMin).toFixed(2)
+                    ? `${(params.refluxRatio / result.rMin).toFixed(2)}×`
                     : '—'}
                 </p>
               </div>
 
-              <div className="bg-white dark:bg-[#111827] border border-[#D8DCE0] dark:border-[#1E293B] p-4">
-                <p className="text-[11px] font-mono text-[#54565A] dark:text-[#94A3B8]">
+              <div className="p-4">
+                <p className="text-[11px] font-mono text-[#475569] dark:text-[#93C5FD]">
                   Fenske Min. Raf (N_min)
                 </p>
-                <p className="text-2xl font-mono tabular-nums font-bold text-[#141414] dark:text-[#F1F5F9] mt-1">
+                <p className="text-2xl font-mono tabular-nums font-bold text-[#0F172A] dark:text-[#EFF6FF] mt-1">
                   {result.nMin.toFixed(1)}
                 </p>
-                <p className="text-[11px] font-mono text-[#54565A] dark:text-[#94A3B8] mt-0.5">
+                <p className="text-[11px] font-mono text-[#475569] dark:text-[#93C5FD] mt-0.5">
                   Toplam geri akışta
                 </p>
               </div>
@@ -969,9 +1299,9 @@ export const DistillationSimulator: React.FC = () => {
 
             {/* Adım Adım Raf Tablosu */}
             {showStageTable && result.feasible && result.stages.length > 0 && (
-              <div className="bg-white dark:bg-[#111827] border border-[#D8DCE0] dark:border-[#1E293B] overflow-x-auto max-h-72 overflow-y-auto">
+              <div className="rounded-lg bg-white dark:bg-[#0B1C38] border border-[#BFDBFE] dark:border-[#1E3A6D] overflow-x-auto max-h-72 overflow-y-auto">
                 <table className="w-full text-left text-xs font-mono tabular-nums">
-                  <thead className="sticky top-0 bg-[#F8F9FA] dark:bg-[#090D16] border-b border-[#D8DCE0] dark:border-[#1E293B] text-[#54565A] dark:text-[#94A3B8]">
+                  <thead className="sticky top-0 bg-[#EFF6FF] dark:bg-[#061124] border-b border-[#BFDBFE] dark:border-[#1E3A6D] text-[#475569] dark:text-[#93C5FD]">
                     <tr>
                       <th className="px-4 py-2.5">Raf No</th>
                       <th className="px-4 py-2.5">Kolon Bölgesi</th>
@@ -979,22 +1309,22 @@ export const DistillationSimulator: React.FC = () => {
                       <th className="px-4 py-2.5">y_n (Buhar)</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#ECEEF0] dark:divide-[#1E293B]">
+                  <tbody className="divide-y divide-[#DBEAFE] dark:divide-[#1E3A6D]">
                     {result.stages.map((s) => (
                       <tr
                         key={s.stageNumber}
-                        className="hover:bg-[#F8F9FA] dark:hover:bg-[#1E293B]/50"
+                        className="hover:bg-[#EFF6FF] dark:hover:bg-[#11274D]/60"
                       >
-                        <td className="px-4 py-2 font-semibold text-[#141414] dark:text-[#F1F5F9]">
+                        <td className="px-4 py-2 font-semibold text-[#0F172A] dark:text-[#EFF6FF]">
                           {s.stageNumber}
                         </td>
-                        <td className="px-4 py-2 text-[#54565A] dark:text-[#CBD5E1]">
+                        <td className="px-4 py-2 text-[#475569] dark:text-[#BAE6FD]">
                           {s.zone}
                         </td>
-                        <td className="px-4 py-2 text-[#141414] dark:text-[#F1F5F9]">
+                        <td className="px-4 py-2 text-[#0F172A] dark:text-[#EFF6FF]">
                           {s.xLiquid.toFixed(4)}
                         </td>
-                        <td className="px-4 py-2 text-[#141414] dark:text-[#F1F5F9]">
+                        <td className="px-4 py-2 text-[#0F172A] dark:text-[#EFF6FF]">
                           {s.yVapor.toFixed(4)}
                         </td>
                       </tr>
@@ -1009,15 +1339,15 @@ export const DistillationSimulator: React.FC = () => {
         /* MOD 2: Ham Petrol Atmosferik Ayrımsal Damıtma Kolonu Simülatörü */
         <div className="grid grid-cols-1 lg:grid-cols-12">
           {/* Sol: Ham Petrol ve Fırın Kontrolü */}
-          <div className="lg:col-span-4 p-5 sm:p-6 bg-white dark:bg-[#111827] border-b lg:border-b-0 lg:border-r border-[#D8DCE0] dark:border-[#1E293B] space-y-5">
-            <div className="pb-3 border-b border-[#E2E4E6] dark:border-[#1E293B] flex items-center gap-2 text-xs font-bold text-[#141414] dark:text-[#F1F5F9]">
-              <Flame className="w-4 h-4 text-[#B80000] dark:text-[#F59E0B]" />
+          <div className="lg:col-span-4 p-5 sm:p-6 bg-white dark:bg-[#0B1C38] border-b lg:border-b-0 lg:border-r border-[#BFDBFE] dark:border-[#1E3A6D] space-y-5">
+            <div className="pb-3 border-b border-[#DBEAFE] dark:border-[#1E3A6D] flex items-center gap-2 text-xs font-bold text-[#0F172A] dark:text-[#EFF6FF]">
+              <Flame className="w-4 h-4 text-[#1D4ED8] dark:text-[#38BDF8]" />
               <span>Atmosferik Kolon İşletme Koşulları</span>
             </div>
 
             {/* Ham Petrol Seçimi */}
             <div className="space-y-2">
-              <span className="block text-xs font-semibold text-[#141414] dark:text-[#E2E8F0]">
+              <span className="block text-xs font-semibold text-[#0F172A] dark:text-[#EFF6FF]">
                 Ham Petrol Tipi
               </span>
               <div className="grid grid-cols-1 gap-2">
@@ -1028,10 +1358,10 @@ export const DistillationSimulator: React.FC = () => {
                       key={preset.id}
                       type="button"
                       onClick={() => setCrudeId(preset.id)}
-                      className={`p-3 text-left border transition-colors cursor-pointer ${
+                      className={`p-3 rounded-lg text-left border transition-colors cursor-pointer ${
                         active
-                          ? 'bg-[#141414] text-white border-[#141414] dark:bg-[#0284C7]/20 dark:text-[#F1F5F9] dark:border-[#38BDF8]'
-                          : 'bg-[#F8F9FA] dark:bg-[#090D16] border-[#D8DCE0] dark:border-[#1E293B] text-[#141414] dark:text-[#CBD5E1] hover:border-[#94A3B8]'
+                          ? 'bg-[#1D4ED8] text-white border-[#1D4ED8] dark:bg-[#0284C7]/25 dark:text-[#F0F7FF] dark:border-[#38BDF8]'
+                          : 'bg-[#EFF6FF] dark:bg-[#061124] border-[#BFDBFE] dark:border-[#1E3A6D] text-[#0F172A] dark:text-[#BAE6FD] hover:border-[#38BDF8]'
                       }`}
                     >
                       <div className="flex items-center justify-between text-xs font-bold">
@@ -1050,17 +1380,39 @@ export const DistillationSimulator: React.FC = () => {
             </div>
 
             {/* Fırın Çıkış Sıcaklığı */}
-            <div>
-              <div className="flex justify-between text-xs mb-1">
+            <div className="p-3 rounded-lg bg-[#EFF6FF] dark:bg-[#061124] border border-[#DBEAFE] dark:border-[#1E3A6D] space-y-2">
+              <div className="flex items-center justify-between text-xs">
                 <label
                   htmlFor="crude-temp"
-                  className="font-semibold text-[#141414] dark:text-[#E2E8F0]"
+                  className="font-semibold text-[#0F172A] dark:text-[#EFF6FF]"
                 >
                   Borulu Fırın Çıkış Sıcaklığı
                 </label>
-                <span className="font-mono tabular-nums font-semibold text-[#B80000] dark:text-[#FBBF24]">
-                  {furnaceTemp} °C
-                </span>
+                <div className="inline-flex items-center gap-1">
+                  <button
+                    type="button"
+                    aria-label="Fırın sıcaklığını azalt"
+                    onClick={() =>
+                      setFurnaceTemp((t) => clamp(t - 5, 320, 400))
+                    }
+                    className="w-6 h-6 rounded border border-[#BFDBFE] dark:border-[#1E3A6D] flex items-center justify-center text-[#1E3A8A] dark:text-[#BAE6FD] hover:border-[#1D4ED8] dark:hover:border-[#38BDF8] cursor-pointer"
+                  >
+                    <Minus className="w-3 h-3" />
+                  </button>
+                  <span className="w-14 text-center font-mono tabular-nums font-bold text-[#1D4ED8] dark:text-[#38BDF8]">
+                    {furnaceTemp} °C
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Fırın sıcaklığını artır"
+                    onClick={() =>
+                      setFurnaceTemp((t) => clamp(t + 5, 320, 400))
+                    }
+                    className="w-6 h-6 rounded border border-[#BFDBFE] dark:border-[#1E3A6D] flex items-center justify-center text-[#1E3A8A] dark:text-[#BAE6FD] hover:border-[#1D4ED8] dark:hover:border-[#38BDF8] cursor-pointer"
+                  >
+                    <Plus className="w-3 h-3" />
+                  </button>
+                </div>
               </div>
               <input
                 id="crude-temp"
@@ -1070,20 +1422,25 @@ export const DistillationSimulator: React.FC = () => {
                 step={5}
                 value={furnaceTemp}
                 onChange={(e) => setFurnaceTemp(Number(e.target.value))}
-                className="w-full accent-[#B80000] dark:accent-[#38BDF8] cursor-pointer"
+                className="chem-slider"
               />
+              <div className="flex justify-between text-[10px] font-mono tabular-nums text-[#475569] dark:text-[#7DD3FC]">
+                <span>320 °C</span>
+                <span>385 °C Koklaşma Sınırı</span>
+                <span>400 °C</span>
+              </div>
             </div>
 
             {/* Tepe Basıncı */}
-            <div>
-              <div className="flex justify-between text-xs mb-1">
+            <div className="p-3 rounded-lg bg-[#EFF6FF] dark:bg-[#061124] border border-[#DBEAFE] dark:border-[#1E3A6D] space-y-2">
+              <div className="flex items-center justify-between text-xs">
                 <label
                   htmlFor="crude-pressure"
-                  className="font-semibold text-[#141414] dark:text-[#E2E8F0]"
+                  className="font-semibold text-[#0F172A] dark:text-[#EFF6FF]"
                 >
                   Kolon Tepe Basıncı
                 </label>
-                <span className="font-mono tabular-nums font-semibold text-[#141414] dark:text-[#38BDF8]">
+                <span className="font-mono tabular-nums font-bold text-[#1D4ED8] dark:text-[#38BDF8]">
                   {topPressure.toFixed(1)} atm
                 </span>
               </div>
@@ -1095,21 +1452,21 @@ export const DistillationSimulator: React.FC = () => {
                 step={0.1}
                 value={topPressure}
                 onChange={(e) => setTopPressure(Number(e.target.value))}
-                className="w-full accent-[#B80000] dark:accent-[#38BDF8] cursor-pointer"
+                className="chem-slider"
               />
             </div>
 
             {/* Besleme Debisi */}
-            <div>
-              <div className="flex justify-between text-xs mb-1">
+            <div className="p-3 rounded-lg bg-[#EFF6FF] dark:bg-[#061124] border border-[#DBEAFE] dark:border-[#1E3A6D] space-y-2">
+              <div className="flex items-center justify-between text-xs">
                 <label
                   htmlFor="crude-feed"
-                  className="font-semibold text-[#141414] dark:text-[#E2E8F0]"
+                  className="font-semibold text-[#0F172A] dark:text-[#EFF6FF]"
                 >
                   Ham Petrol Besleme Debisi
                 </label>
-                <span className="font-mono tabular-nums font-semibold text-[#141414] dark:text-[#F1F5F9]">
-                  {crudeFeedRate} ton/saat
+                <span className="font-mono tabular-nums font-bold text-[#0F172A] dark:text-[#EFF6FF]">
+                  {crudeFeedRate} t/saat
                 </span>
               </div>
               <input
@@ -1120,13 +1477,13 @@ export const DistillationSimulator: React.FC = () => {
                 step={50}
                 value={crudeFeedRate}
                 onChange={(e) => setCrudeFeedRate(Number(e.target.value))}
-                className="w-full accent-[#B80000] dark:accent-[#38BDF8] cursor-pointer"
+                className="chem-slider"
               />
             </div>
 
             {/* Geri Akış Şiddeti */}
             <div className="space-y-1.5">
-              <span className="block text-xs font-semibold text-[#141414] dark:text-[#E2E8F0]">
+              <span className="block text-xs font-semibold text-[#0F172A] dark:text-[#EFF6FF]">
                 Geri Akış &amp; Püskürtme (Pump-Around) Şiddeti
               </span>
               <div className="grid grid-cols-3 gap-1.5">
@@ -1139,10 +1496,10 @@ export const DistillationSimulator: React.FC = () => {
                     key={opt.id}
                     type="button"
                     onClick={() => setRefluxIntensity(opt.id)}
-                    className={`py-1.5 text-xs font-semibold border cursor-pointer transition-colors ${
+                    className={`py-2 rounded text-xs font-semibold border cursor-pointer transition-colors ${
                       refluxIntensity === opt.id
-                        ? 'bg-[#141414] text-white border-[#141414] dark:bg-[#0284C7] dark:border-[#38BDF8]'
-                        : 'bg-[#F8F9FA] dark:bg-[#090D16] border-[#D8DCE0] dark:border-[#334155] text-[#54565A] dark:text-[#94A3B8]'
+                        ? 'bg-[#1D4ED8] text-white border-[#1D4ED8] dark:bg-[#0284C7] dark:border-[#38BDF8]'
+                        : 'bg-[#EFF6FF] dark:bg-[#061124] border-[#BFDBFE] dark:border-[#1E3A6D] text-[#1E3A8A] dark:text-[#93C5FD]'
                     }`}
                   >
                     {opt.label}
@@ -1152,28 +1509,29 @@ export const DistillationSimulator: React.FC = () => {
             </div>
           </div>
 
-          {/* Sağ: Etkileşimli Damıtma Kulesi ve Kesim Detayı */}
+          {/* Sağ: Etkileşimli Damıtma Kulesi Kesiti ve Fraksiyon Detayı */}
           <div className="lg:col-span-8 p-5 sm:p-6 space-y-5">
             {/* İşletme Uyarısı */}
             {crudeYields.cokingRisk ? (
-              <div className="px-4 py-3 border bg-amber-50 dark:bg-amber-950/35 border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200 flex items-center gap-2.5 text-xs font-semibold">
+              <div className="px-4 py-3 rounded-lg border bg-amber-50 dark:bg-amber-950/35 border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200 flex items-center gap-2.5 text-xs font-semibold">
                 <AlertTriangle className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400" />
                 <span>
-                  Uyarı: Fırın sıcaklığı ({furnaceTemp} °C) termal bozunma sınırını
-                  aşıyor; borularda koklaşma riski oluşur. Bu sıcaklığın üstündeki
-                  ayrım için Vakum Damıtma Kolonu kullanılmalıdır.
+                  Uyarı: Fırın sıcaklığı ({furnaceTemp} °C) termal bozunma
+                  sınırını aşıyor; borularda koklaşma riski oluşur. Ağır kesim
+                  için Vakum Damıtma Kolonu kullanılmalıdır.
                 </span>
               </div>
             ) : crudeYields.underheated ? (
-              <div className="px-4 py-3 border bg-sky-50 dark:bg-sky-950/35 border-sky-200 dark:border-sky-800 text-sky-900 dark:text-sky-200 flex items-center gap-2.5 text-xs font-semibold">
+              <div className="px-4 py-3 rounded-lg border bg-sky-50 dark:bg-sky-950/35 border-sky-200 dark:border-sky-800 text-sky-900 dark:text-sky-200 flex items-center gap-2.5 text-xs font-semibold">
                 <AlertTriangle className="w-4 h-4 shrink-0 text-sky-600 dark:text-sky-400" />
                 <span>
-                  Bilgi: Düşük fırın sıcaklığı ({furnaceTemp} °C) nedeniyle dizel ve
-                  orta distilat fraksiyonunun önemli bölümü dip kalıntıda kalıyor.
+                  Bilgi: Düşük fırın sıcaklığı ({furnaceTemp} °C) nedeniyle
+                  dizel ve orta distilat fraksiyonunun önemli bölümü dip
+                  kalıntıda kalıyor.
                 </span>
               </div>
             ) : (
-              <div className="px-4 py-3 border bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/70 text-emerald-900 dark:text-emerald-200 flex items-center gap-2.5 text-xs font-semibold">
+              <div className="px-4 py-3 rounded-lg border bg-emerald-50/80 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/70 text-emerald-900 dark:text-emerald-200 flex items-center gap-2.5 text-xs font-semibold">
                 <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
                 <span>
                   Nominal İşletme: {furnaceTemp} °C fırın çıkışı ve{' '}
@@ -1184,87 +1542,195 @@ export const DistillationSimulator: React.FC = () => {
             )}
 
             <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-              {/* İnteraktif Kolon Kesimi */}
-              <div className="xl:col-span-7 bg-white dark:bg-[#111827] border border-[#D8DCE0] dark:border-[#1E293B] p-4 sm:p-5 space-y-3">
-                <div className="flex items-center justify-between text-[11px] font-mono text-[#54565A] dark:text-[#94A3B8] pb-2 border-b border-[#E2E4E6] dark:border-[#1E293B]">
-                  <span>Atmosferik Fraksiyonlama Kulesi (Kesime Tıklayın)</span>
+              {/* Etkileşimli Kule Kesiti + Kesim Çubukları */}
+              <div className="xl:col-span-7 rounded-lg bg-white dark:bg-[#0B1C38] border border-[#BFDBFE] dark:border-[#1E3A6D] p-4 sm:p-5 space-y-4">
+                <div className="flex items-center justify-between text-[11px] font-mono text-[#475569] dark:text-[#93C5FD] pb-2 border-b border-[#DBEAFE] dark:border-[#1E3A6D]">
+                  <span className="font-semibold text-[#0F172A] dark:text-[#EFF6FF]">
+                    Atmosferik Fraksiyonlama Kulesi
+                  </span>
                   <span className="tabular-nums">{crudeFeedRate} t/h</span>
                 </div>
 
-                <div className="space-y-2">
-                  {FRACTION_CUTS.map((cut) => {
-                    const isSelected = selectedCut === cut.id;
-                    const pct = crudeYields.pct[cut.id];
-                    const tph = crudeYields.tonsPerHour[cut.id];
-                    return (
-                      <button
-                        key={cut.id}
-                        type="button"
-                        onClick={() => setSelectedCut(cut.id)}
-                        className={`w-full text-left p-3.5 border transition-colors cursor-pointer ${
-                          isSelected
-                            ? 'bg-[#F8F9FA] dark:bg-[#090D16] border-[#141414] dark:border-[#38BDF8]'
-                            : 'bg-white dark:bg-[#111827] border-[#E2E4E6] dark:border-[#1E293B] hover:border-[#94A3B8]'
-                        }`}
+                {/* Teknik Kule Çizimi + Kesim Seçim Listesi */}
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+                  <div className="sm:col-span-5 flex justify-center">
+                    <svg
+                      viewBox="0 0 180 270"
+                      className="w-full max-w-[190px] h-auto text-[#0F172A] dark:text-[#E0F2FE]"
+                      role="img"
+                      aria-label="Atmosferik petrol damıtma kulesi kesiti"
+                    >
+                      <defs>
+                        <linearGradient
+                          id="towerThermalGrad"
+                          x1="0"
+                          y1="0"
+                          x2="0"
+                          y2="1"
+                        >
+                          <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.22" />
+                          <stop offset="50%" stopColor="#F59E0B" stopOpacity="0.16" />
+                          <stop offset="100%" stopColor="#EF4444" stopOpacity="0.3" />
+                        </linearGradient>
+                      </defs>
+
+                      {/* Kule Gövdesi */}
+                      <rect
+                        x="48"
+                        y="18"
+                        width="56"
+                        height="234"
+                        rx="16"
+                        fill="url(#towerThermalGrad)"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                      />
+
+                      {/* Fırın Besleme Girişi */}
+                      <line
+                        x1="8"
+                        y1="204"
+                        x2="48"
+                        y2="204"
+                        stroke="#F59E0B"
+                        strokeWidth="2.2"
+                      />
+                      <polygon
+                        points="48,204 40,200 40,208"
+                        fill="#F59E0B"
+                      />
+                      <text
+                        x="8"
+                        y="196"
+                        fontSize="8.5"
+                        fontWeight="700"
+                        className="font-mono fill-[#F59E0B]"
                       >
-                        <div className="flex items-center justify-between gap-2 text-xs">
-                          <div className="flex items-center gap-2 font-bold text-[#141414] dark:text-[#F1F5F9]">
-                            <span
-                              className="w-2.5 h-2.5 shrink-0"
-                              style={{backgroundColor: cut.colorDark}}
+                        {furnaceTemp}°C
+                      </text>
+
+                      {/* İnteraktif Kesim Rafları */}
+                      {FRACTION_CUTS.map((cut) => {
+                        const active = selectedCut === cut.id;
+                        return (
+                          <g
+                            key={cut.id}
+                            onClick={() => setSelectedCut(cut.id)}
+                            className="cursor-pointer"
+                          >
+                            <line
+                              x1="52"
+                              y1={cut.trayY}
+                              x2="100"
+                              y2={cut.trayY}
+                              stroke={cut.colorDark}
+                              strokeWidth={active ? '2.4' : '1.4'}
+                              strokeOpacity={active ? '1' : '0.55'}
                             />
-                            <span>{cut.name}</span>
+                            <line
+                              x1="104"
+                              y1={cut.trayY}
+                              x2="128"
+                              y2={cut.trayY}
+                              stroke={cut.colorDark}
+                              strokeWidth={active ? '2.4' : '1.4'}
+                            />
+                            <circle
+                              cx="128"
+                              cy={cut.trayY}
+                              r={active ? '4' : '2.8'}
+                              fill={cut.colorDark}
+                            />
+                            <text
+                              x="136"
+                              y={cut.trayY + 3}
+                              fontSize="8.5"
+                              fontWeight={active ? '700' : '500'}
+                              className="font-mono fill-current"
+                            >
+                              {cut.shortName}
+                            </text>
+                          </g>
+                        );
+                      })}
+                    </svg>
+                  </div>
+
+                  <div className="sm:col-span-7 space-y-2">
+                    {FRACTION_CUTS.map((cut) => {
+                      const isSelected = selectedCut === cut.id;
+                      const pct = crudeYields.pct[cut.id];
+                      const tph = crudeYields.tonsPerHour[cut.id];
+                      return (
+                        <button
+                          key={cut.id}
+                          type="button"
+                          onClick={() => setSelectedCut(cut.id)}
+                          className={`w-full text-left p-2.5 rounded-lg border transition-colors cursor-pointer ${
+                            isSelected
+                              ? 'bg-[#EFF6FF] dark:bg-[#061124] border-[#1D4ED8] dark:border-[#38BDF8]'
+                              : 'bg-white dark:bg-[#0B1C38] border-[#DBEAFE] dark:border-[#1E3A6D] hover:border-[#60A5FA]'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2 text-xs">
+                            <div className="flex items-center gap-2 font-bold text-[#0F172A] dark:text-[#EFF6FF] truncate">
+                              <span
+                                className="w-2 h-2 rounded-xs shrink-0"
+                                style={{backgroundColor: cut.colorDark}}
+                              />
+                              <span className="truncate">{cut.name}</span>
+                            </div>
+                            <span className="font-mono tabular-nums font-bold text-[#0F172A] dark:text-[#EFF6FF] shrink-0">
+                              %{pct.toFixed(1)} · {tph.toFixed(0)} t/h
+                            </span>
                           </div>
-                          <span className="font-mono tabular-nums font-bold text-[#141414] dark:text-[#F1F5F9]">
-                            %{pct.toFixed(1)} · {tph.toFixed(1)} t/h
-                          </span>
-                        </div>
 
-                        <div className="mt-2 w-full h-2 bg-[#ECEEF0] dark:bg-[#1E293B] overflow-hidden">
-                          <div
-                            className="h-full transition-all duration-200"
-                            style={{
-                              width: `${Math.min(100, pct)}%`,
-                              backgroundColor: cut.colorDark,
-                            }}
-                          />
-                        </div>
+                          <div className="mt-1.5 w-full h-1.5 rounded-full bg-[#DBEAFE] dark:bg-[#1E3A6D] overflow-hidden">
+                            <div
+                              className="h-full transition-all duration-200"
+                              style={{
+                                width: `${Math.min(100, pct)}%`,
+                                backgroundColor: cut.colorDark,
+                              }}
+                            />
+                          </div>
 
-                        <div className="mt-1.5 flex items-center justify-between text-[11px] font-mono text-[#54565A] dark:text-[#94A3B8]">
-                          <span>Kaynama: {cut.boilingRange}</span>
-                          <span>Zincir: {cut.carbons}</span>
-                        </div>
-                      </button>
-                    );
-                  })}
+                          <div className="mt-1 flex items-center justify-between text-[10px] font-mono text-[#475569] dark:text-[#93C5FD]">
+                            <span>{cut.boilingRange}</span>
+                            <span>{cut.carbons}</span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
 
               {/* Seçili Fraksiyon Teknik Detay Kartı */}
-              <div className="xl:col-span-5 bg-white dark:bg-[#111827] border border-[#D8DCE0] dark:border-[#1E293B] p-5 space-y-4">
-                <div className="pb-3 border-b border-[#E2E4E6] dark:border-[#1E293B]">
-                  <p className="text-[11px] font-mono font-semibold text-[#B80000] dark:text-[#38BDF8]">
+              <div className="xl:col-span-5 rounded-lg bg-white dark:bg-[#0B1C38] border border-[#BFDBFE] dark:border-[#1E3A6D] p-5 space-y-4">
+                <div className="pb-3 border-b border-[#DBEAFE] dark:border-[#1E3A6D]">
+                  <p className="text-[11px] font-mono font-semibold text-[#1D4ED8] dark:text-[#38BDF8]">
                     Seçili Fraksiyon · {activeFraction.carbons}
                   </p>
-                  <h3 className="text-lg font-extrabold text-[#141414] dark:text-[#F1F5F9] mt-0.5">
+                  <h3 className="text-lg font-extrabold text-[#0F172A] dark:text-[#EFF6FF] mt-0.5">
                     {activeFraction.name}
                   </h3>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3 text-xs">
-                  <div className="p-3 bg-[#F8F9FA] dark:bg-[#090D16] border border-[#E2E4E6] dark:border-[#1E293B]">
-                    <span className="block text-[11px] font-mono text-[#54565A] dark:text-[#94A3B8]">
+                  <div className="p-3 rounded-md bg-[#EFF6FF] dark:bg-[#061124] border border-[#DBEAFE] dark:border-[#1E3A6D]">
+                    <span className="block text-[11px] font-mono text-[#475569] dark:text-[#93C5FD]">
                       Verim Payı
                     </span>
-                    <span className="text-lg font-mono tabular-nums font-bold text-[#141414] dark:text-[#F1F5F9]">
+                    <span className="text-lg font-mono tabular-nums font-bold text-[#0F172A] dark:text-[#EFF6FF]">
                       %{crudeYields.pct[activeFraction.id].toFixed(1)}
                     </span>
                   </div>
-                  <div className="p-3 bg-[#F8F9FA] dark:bg-[#090D16] border border-[#E2E4E6] dark:border-[#1E293B]">
-                    <span className="block text-[11px] font-mono text-[#54565A] dark:text-[#94A3B8]">
+                  <div className="p-3 rounded-md bg-[#EFF6FF] dark:bg-[#061124] border border-[#DBEAFE] dark:border-[#1E3A6D]">
+                    <span className="block text-[11px] font-mono text-[#475569] dark:text-[#93C5FD]">
                       Kütle Debisi
                     </span>
-                    <span className="text-lg font-mono tabular-nums font-bold text-[#141414] dark:text-[#38BDF8]">
+                    <span className="text-lg font-mono tabular-nums font-bold text-[#1D4ED8] dark:text-[#38BDF8]">
                       {crudeYields.tonsPerHour[activeFraction.id].toFixed(1)} t/h
                     </span>
                   </div>
@@ -1272,34 +1738,34 @@ export const DistillationSimulator: React.FC = () => {
 
                 <div className="space-y-3 text-xs leading-relaxed">
                   <div>
-                    <p className="font-bold text-[#141414] dark:text-[#F1F5F9]">
+                    <p className="font-bold text-[#0F172A] dark:text-[#EFF6FF]">
                       Kaynama Sıcaklığı Penceresi
                     </p>
-                    <p className="font-mono text-[#54565A] dark:text-[#CBD5E1] mt-0.5">
+                    <p className="font-mono text-[#475569] dark:text-[#BAE6FD] mt-0.5">
                       {activeFraction.boilingRange}
                     </p>
                   </div>
 
                   <div>
-                    <p className="font-bold text-[#141414] dark:text-[#F1F5F9]">
+                    <p className="font-bold text-[#0F172A] dark:text-[#EFF6FF]">
                       Nihai Ürünler
                     </p>
-                    <p className="text-[#54565A] dark:text-[#CBD5E1] mt-0.5">
+                    <p className="text-[#475569] dark:text-[#BAE6FD] mt-0.5">
                       {activeFraction.products}
                     </p>
                   </div>
 
                   <div>
-                    <p className="font-bold text-[#141414] dark:text-[#F1F5F9]">
+                    <p className="font-bold text-[#0F172A] dark:text-[#EFF6FF]">
                       Sonraki Rafineri İşlemi
                     </p>
-                    <p className="text-[#54565A] dark:text-[#38BDF8] mt-0.5">
+                    <p className="text-[#1D4ED8] dark:text-[#38BDF8] mt-0.5">
                       {activeFraction.downstreamUnit}
                     </p>
                   </div>
 
-                  <div className="pt-2 border-t border-[#E2E4E6] dark:border-[#1E293B]">
-                    <p className="text-[#3F4347] dark:text-[#CBD5E1]">
+                  <div className="pt-2 border-t border-[#DBEAFE] dark:border-[#1E3A6D]">
+                    <p className="text-[#475569] dark:text-[#BAE6FD]">
                       {activeFraction.chemistryNote}
                     </p>
                   </div>

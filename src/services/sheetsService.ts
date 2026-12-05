@@ -159,6 +159,51 @@ export function normalizeImageUrl(raw: string): string | undefined {
   return safeUrl;
 }
 
+export function parseGoogleDocsLink(
+  raw: string,
+): {openUrl: string; previewUrl: string} | null {
+  const trimmed = raw.trim();
+  if (!trimmed || /\s/.test(trimmed)) return null;
+
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return null;
+  }
+
+  if (
+    (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') ||
+    parsed.hostname !== 'docs.google.com'
+  ) {
+    return null;
+  }
+
+  const pubMatch = parsed.pathname.match(
+    /^\/document\/(?:u\/\d+\/)?d\/e\/([a-zA-Z0-9_-]{10,200})\/pub(?:\/|$)/,
+  );
+  if (pubMatch) {
+    const pubId = pubMatch[1];
+    return {
+      openUrl: `https://docs.google.com/document/d/e/${pubId}/pub`,
+      previewUrl: `https://docs.google.com/document/d/e/${pubId}/pub?embedded=true`,
+    };
+  }
+
+  const docMatch = parsed.pathname.match(
+    /^\/document\/(?:u\/\d+\/)?d\/([a-zA-Z0-9_-]{10,120})(?:\/|$)/,
+  );
+  if (docMatch) {
+    const docId = docMatch[1];
+    return {
+      openUrl: `https://docs.google.com/document/d/${docId}/view`,
+      previewUrl: `https://docs.google.com/document/d/${docId}/preview`,
+    };
+  }
+
+  return null;
+}
+
 function normalizeBlogRow(row: RawRow, index: number): BlogPost | null {
   const rowMap = buildNormalizedRowMap(row);
 
@@ -171,13 +216,27 @@ function normalizeBlogRow(row: RawRow, index: number): BlogPost | null {
     return null;
   }
 
-  const content = pickString(rowMap, [
+  const rawContent = pickString(rowMap, [
     'content',
     'icerik',
     'body',
     'metin',
     'yazi',
   ]);
+
+  const explicitDocUrl = pickString(rowMap, [
+    'dokuman',
+    'docs',
+    'googledocs',
+    'doclink',
+    'belge',
+  ]);
+
+  const docsFromContent = parseGoogleDocsLink(rawContent);
+  const docsFromField = parseGoogleDocsLink(explicitDocUrl);
+  const googleDocs = docsFromContent || docsFromField;
+
+  const content = docsFromContent ? '' : rawContent;
 
   const rawExcerpt = pickString(rowMap, [
     'excerpt',
@@ -189,11 +248,15 @@ function normalizeBlogRow(row: RawRow, index: number): BlogPost | null {
 
   const excerpt =
     rawExcerpt ||
-    content
-      .replace(/[#*`>$]/g, '')
-      .replace(/\s+/g, ' ')
-      .trim()
-      .slice(0, 180);
+    (content
+      ? content
+          .replace(/[#*`>$]/g, '')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, 180)
+      : googleDocs
+        ? 'Google Docs üzerinden yayınlanan teknik içerik — tam metni okumak için yazıyı açın.'
+        : '');
 
   const rawId = pickString(rowMap, ['id', 'slug']);
   const id = rawId || `${slugify(title) || 'yazi'}-${index + 1}`;
@@ -221,7 +284,9 @@ function normalizeBlogRow(row: RawRow, index: number): BlogPost | null {
   const readMinutes =
     explicitMinutes && explicitMinutes > 0
       ? Math.round(explicitMinutes)
-      : Math.max(1, Math.round(wordCount / 180));
+      : googleDocs && wordCount === 0
+        ? 4
+        : Math.max(1, Math.round(wordCount / 180));
 
   const coverImage = normalizeImageUrl(
     pickString(rowMap, [
@@ -248,8 +313,10 @@ function normalizeBlogRow(row: RawRow, index: number): BlogPost | null {
     publishedAt,
     readMinutes,
     excerpt,
-    content: content || excerpt,
+    content: content || (googleDocs ? '' : excerpt),
     coverImage,
+    googleDocsUrl: googleDocs?.openUrl,
+    googleDocsPreviewUrl: googleDocs?.previewUrl,
   };
 }
 
@@ -288,6 +355,23 @@ function normalizeSimulatorRow(
     pickString(rowMap, ['url', 'link', 'baglanti']),
   );
 
+  const coverImage = normalizeImageUrl(
+    pickString(rowMap, [
+      'kapakgorseli',
+      'kapak',
+      'gorsel',
+      'gorselurl',
+      'fotograf',
+      'foto',
+      'resim',
+      'image',
+      'imageurl',
+      'cover',
+      'coverimage',
+      'thumbnail',
+    ]),
+  );
+
   return {
     id,
     code,
@@ -296,6 +380,7 @@ function normalizeSimulatorRow(
     desc,
     scope,
     url,
+    coverImage,
   };
 }
 
@@ -375,4 +460,30 @@ export async function fetchSheetsContent(
     window.clearTimeout(timeoutId);
     externalSignal?.removeEventListener('abort', onExternalAbort);
   }
+}
+
+export interface GoogleDocsFetchResult {
+  ok: boolean;
+  content?: string;
+  openUrl?: string;
+  previewUrl?: string;
+  accessDenied?: boolean;
+  message?: string;
+}
+
+export async function fetchGoogleDocsContent(
+  docUrl: string,
+  signal?: AbortSignal,
+): Promise<GoogleDocsFetchResult> {
+  const response = await fetch(
+    `/api/gdocs?url=${encodeURIComponent(docUrl)}`,
+    {
+      method: 'GET',
+      cache: 'no-store',
+      signal,
+    },
+  );
+
+  const payload = (await response.json()) as GoogleDocsFetchResult;
+  return payload;
 }

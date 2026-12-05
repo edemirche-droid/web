@@ -7,6 +7,7 @@ import {
   Pickaxe,
   ShieldCheck,
 } from 'lucide-react';
+import {PetroleumSchematicGraphic} from './ChemIllustrations';
 
 interface ProcessStage {
   id: string;
@@ -197,26 +198,32 @@ export const PetroleumProductionGuide: React.FC = () => {
   return (
     <section
       aria-label="Ham Petrol Üretim ve Rafinasyon Süreci"
-      className="bg-white dark:bg-[#111827] border border-[#D8DCE0] dark:border-[#1E293B]"
+      className="rounded-xl overflow-hidden bg-white dark:bg-[#0B1C38] border border-[#BFDBFE] dark:border-[#1E3A6D]"
     >
       {/* Başlık */}
-      <div className="p-6 sm:p-8 border-b border-[#D8DCE0] dark:border-[#1E293B]">
-        <p className="text-xs font-mono font-semibold text-[#B80000] dark:text-[#38BDF8] mb-1">
-          Süreç Rehberi · Yer Altından Rafineri Ürünlerine
-        </p>
-        <h2 className="font-serif text-2xl sm:text-3xl font-semibold tracking-tight text-[#141414] dark:text-[#F1F5F9]">
-          Ham Petrol Nasıl Oluşur, Çıkarılır ve Rafine Edilir?
-        </h2>
-        <p className="text-sm text-[#54565A] dark:text-[#94A3B8] mt-2 max-w-3xl leading-relaxed">
-          Ham petrolün milyonlarca yıllık jeolojik oluşumundan sondaj
-          mühendisliğine, tuz gidermeden atmosferik–vakum damıtma ve katalitik
-          kraking işlemlerine kadar tüm üretim zincirini aşama aşama inceleyin.
-        </p>
+      <div className="p-6 sm:p-8 border-b border-[#DBEAFE] dark:border-[#1E3A6D] flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div className="max-w-2xl">
+          <p className="text-xs font-mono font-semibold text-[#1D4ED8] dark:text-[#38BDF8] mb-1">
+            Süreç Rehberi · Yer Altından Rafineri Ürünlerine
+          </p>
+          <h2 className="font-serif text-2xl sm:text-3xl font-semibold tracking-tight text-[#0F172A] dark:text-[#F0F7FF]">
+            Ham Petrol Nasıl Oluşur, Çıkarılır ve Rafine Edilir?
+          </h2>
+          <p className="text-sm text-[#475569] dark:text-[#BFDBFE] mt-2 leading-relaxed">
+            Ham petrolün milyonlarca yıllık jeolojik oluşumundan sondaj
+            mühendisliğine, tuz gidermeden atmosferik–vakum damıtma ve katalitik
+            kraking işlemlerine kadar tüm üretim zincirini aşama aşama inceleyin.
+          </p>
+        </div>
+
+        <div className="w-full lg:w-72 h-32 rounded-lg overflow-hidden border border-[#BFDBFE] dark:border-[#1E3A6D] bg-[#EFF6FF] dark:bg-[#061124] shrink-0 p-2">
+          <PetroleumSchematicGraphic />
+        </div>
       </div>
 
       {/* Aşama Seçim Şeridi */}
       <div
-        className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 border-b border-[#D8DCE0] dark:border-[#1E293B] bg-[#F8F9FA] dark:bg-[#090D16]"
+        className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 border-b border-[#DBEAFE] dark:border-[#1E3A6D] bg-[#EFF6FF] dark:bg-[#061124]"
         role="tablist"
         aria-label="Petrol üretim aşamaları"
       >
@@ -229,22 +236,22 @@ export const PetroleumProductionGuide: React.FC = () => {
               role="tab"
               aria-selected={isSelected}
               onClick={() => setActiveId(stage.id)}
-              className={`p-3.5 text-left border-b-2 sm:border-b-0 sm:border-r last:border-r-0 border-[#E2E4E6] dark:border-[#1E293B] transition-colors cursor-pointer ${
+              className={`p-3.5 text-left border-b-2 sm:border-b-0 sm:border-r last:border-r-0 border-[#DBEAFE] dark:border-[#1E3A6D] transition-colors cursor-pointer ${
                 isSelected
-                  ? 'bg-white dark:bg-[#111827] border-b-[#B80000] sm:border-t-2 sm:border-t-[#B80000] dark:sm:border-t-[#38BDF8]'
-                  : 'hover:bg-white/70 dark:hover:bg-[#111827]/60'
+                  ? 'bg-white dark:bg-[#0B1C38] border-b-[#1D4ED8] sm:border-t-2 sm:border-t-[#1D4ED8] dark:sm:border-t-[#38BDF8]'
+                  : 'hover:bg-white/70 dark:hover:bg-[#0B1C38]/60'
               }`}
             >
               <span
-                className={`block text-[11px] font-mono font-bold ${
+                className={`block text-[11px] font-mono font-bold tabular-nums ${
                   isSelected
-                    ? 'text-[#B80000] dark:text-[#38BDF8]'
-                    : 'text-[#54565A] dark:text-[#64748B]'
+                    ? 'text-[#1D4ED8] dark:text-[#38BDF8]'
+                    : 'text-[#475569] dark:text-[#93C5FD]'
                 }`}
               >
-                Aşama {stage.step}
+                {stage.step} · Aşama
               </span>
-              <span className="block text-xs font-bold text-[#141414] dark:text-[#F1F5F9] mt-0.5 truncate">
+              <span className="block text-xs font-bold text-[#0F172A] dark:text-[#EFF6FF] mt-0.5 truncate">
                 {stage.title}
               </span>
             </button>
@@ -256,31 +263,37 @@ export const PetroleumProductionGuide: React.FC = () => {
       <div className="p-6 sm:p-8 space-y-6">
         <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
           <div className="space-y-2 max-w-3xl">
-            <div className="flex items-center gap-2.5 text-xs font-mono font-semibold text-[#B80000] dark:text-[#38BDF8]">
+            <div className="flex items-center gap-2.5 text-xs font-mono font-semibold text-[#1D4ED8] dark:text-[#38BDF8]">
               <ActiveIcon className="w-4 h-4 shrink-0" />
               <span>
                 Aşama {activeStage.step} · {activeStage.subtitle}
               </span>
             </div>
-            <h3 className="text-xl sm:text-2xl font-extrabold text-[#141414] dark:text-[#F1F5F9]">
+            <h3 className="text-xl sm:text-2xl font-extrabold text-[#0F172A] dark:text-[#F0F7FF]">
               {activeStage.title}
             </h3>
-            <p className="text-sm leading-relaxed text-[#3F4347] dark:text-[#CBD5E1]">
+            <p className="text-sm leading-relaxed text-[#334155] dark:text-[#BFDBFE]">
               {activeStage.summary}
             </p>
           </div>
 
-          {/* Sayısal Proses Parametre Kutuları */}
-          <div className="grid grid-cols-2 gap-3 lg:w-80 shrink-0">
-            {activeStage.keyParameters.map((param) => (
+          {/* Sayısal Proses Parametre Matrisi */}
+          <div className="rounded-lg border border-[#BFDBFE] dark:border-[#1E3A6D] bg-[#EFF6FF] dark:bg-[#061124] grid grid-cols-2 lg:w-84 shrink-0 overflow-hidden">
+            {activeStage.keyParameters.map((param, idx) => (
               <div
                 key={param.label}
-                className="p-3 bg-[#F8F9FA] dark:bg-[#090D16] border border-[#E2E4E6] dark:border-[#1E293B]"
+                className={`p-3 ${
+                  idx % 2 === 0
+                    ? 'border-r border-[#DBEAFE] dark:border-[#1E3A6D]'
+                    : ''
+                } ${
+                  idx < 2 ? 'border-b border-[#DBEAFE] dark:border-[#1E3A6D]' : ''
+                }`}
               >
-                <span className="block text-[11px] font-mono text-[#54565A] dark:text-[#94A3B8]">
+                <span className="block text-[10px] font-mono text-[#475569] dark:text-[#93C5FD]">
                   {param.label}
                 </span>
-                <span className="block text-xs font-mono tabular-nums font-bold text-[#141414] dark:text-[#F1F5F9] mt-1">
+                <span className="block text-xs font-mono tabular-nums font-bold text-[#0F172A] dark:text-[#EFF6FF] mt-1">
                   {param.value}
                 </span>
               </div>
@@ -297,12 +310,12 @@ export const PetroleumProductionGuide: React.FC = () => {
           {activeStage.details.map((item) => (
             <div
               key={item.heading}
-              className="p-5 bg-[#F8F9FA] dark:bg-[#090D16] border border-[#D8DCE0] dark:border-[#1E293B] space-y-2"
+              className="p-5 rounded-lg bg-[#EFF6FF] dark:bg-[#061124] border border-[#BFDBFE] dark:border-[#1E3A6D] space-y-2"
             >
-              <h4 className="text-sm font-bold text-[#141414] dark:text-[#F1F5F9]">
+              <h4 className="text-sm font-bold text-[#0F172A] dark:text-[#F0F7FF]">
                 {item.heading}
               </h4>
-              <p className="text-xs leading-relaxed text-[#54565A] dark:text-[#CBD5E1]">
+              <p className="text-xs leading-relaxed text-[#334155] dark:text-[#BFDBFE]">
                 {item.text}
               </p>
             </div>

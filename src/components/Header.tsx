@@ -28,16 +28,16 @@ export const Header: React.FC<HeaderProps> = ({activeSection, onNavigate}) => {
       : {label: 'Simülatör', target: 'simulator' as SectionId};
 
   return (
-    <header className="sticky top-0 z-40 bg-white/95 dark:bg-[#090D16]/95 backdrop-blur-md border-t-[3px] border-t-[#B80000] dark:border-t-[#38BDF8] border-b border-[#D8DCE0] dark:border-b-[#1E293B]">
+    <header className="sticky top-0 z-40 bg-[#F8FBFF]/95 dark:bg-[#061124]/90 backdrop-blur-xl border-t-[3px] border-t-[#1D4ED8] dark:border-t-[#38BDF8] border-b border-[#BFDBFE] dark:border-b-[#1E3A6D]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
-        {/* Bölge 1: Sade editoryal marka adı */}
+        {/* Bölge 1: Sade marka adı */}
         <a
           href="#ana-sayfa"
           onClick={(e) => {
             e.preventDefault();
             handleSelect('home');
           }}
-          className="inline-flex items-center gap-2.5 text-lg font-extrabold tracking-tight text-[#141414] dark:text-white whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-2.5 text-lg font-extrabold tracking-tight text-[#0F172A] dark:text-white whitespace-nowrap shrink-0"
         >
           <ChemAtomLogo
             className="w-7 h-7 dark:hidden"
@@ -48,10 +48,10 @@ export const Header: React.FC<HeaderProps> = ({activeSection, onNavigate}) => {
             variant="light"
           />
           <span className="flex items-center gap-1">
-            <span className="bg-[#141414] dark:bg-white text-white dark:text-[#141414] px-1.5 py-0.5 leading-none">
+            <span className="bg-[#1D4ED8] dark:bg-gradient-to-r dark:from-[#0284C7] dark:to-[#2563EB] text-white px-2 py-0.5 rounded-md leading-none">
               Chem
             </span>
-            <span className="text-[#141414] dark:text-white">Unity</span>
+            <span className="text-[#0F172A] dark:text-[#EFF6FF]">Unity</span>
           </span>
         </a>
 
@@ -71,10 +71,10 @@ export const Header: React.FC<HeaderProps> = ({activeSection, onNavigate}) => {
                   handleSelect(item.id);
                 }}
                 aria-current={isActive ? 'page' : undefined}
-                className={`h-full inline-flex items-center text-sm whitespace-nowrap shrink-0 border-b-[3px] transition-colors ${
+                className={`h-full inline-flex items-center text-sm whitespace-nowrap shrink-0 border-b-[2px] transition-colors ${
                   isActive
-                    ? 'border-[#B80000] dark:border-[#38BDF8] text-[#141414] dark:text-[#F1F5F9] font-bold'
-                    : 'border-transparent text-[#54565A] dark:text-[#94A3B8] font-medium hover:text-[#141414] dark:hover:text-white hover:border-[#D8DCE0] dark:hover:border-[#334155]'
+                    ? 'border-[#1D4ED8] dark:border-[#38BDF8] text-[#0F172A] dark:text-white font-bold'
+                    : 'border-transparent text-[#475569] dark:text-[#93C5FD] font-medium hover:text-[#1D4ED8] dark:hover:text-white hover:border-[#93C5FD] dark:hover:border-[#2563EB]'
                 }`}
               >
                 {item.label}
@@ -88,7 +88,7 @@ export const Header: React.FC<HeaderProps> = ({activeSection, onNavigate}) => {
           <button
             type="button"
             onClick={() => handleSelect(primaryAction.target)}
-            className="hidden sm:inline-flex items-center justify-center px-4 py-2 text-xs font-bold bg-[#141414] text-white hover:bg-[#2E3033] dark:bg-[#0284C7] dark:text-white dark:hover:bg-[#0369A1] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="hidden sm:inline-flex items-center justify-center px-4 py-2 rounded-lg text-xs font-bold bg-[#1D4ED8] text-white hover:bg-[#1E40AF] dark:bg-[#0284C7] dark:text-white dark:hover:bg-[#38BDF8] dark:hover:text-[#061124] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             {primaryAction.label}
           </button>
@@ -98,7 +98,7 @@ export const Header: React.FC<HeaderProps> = ({activeSection, onNavigate}) => {
             onClick={() => setMobileOpen((v) => !v)}
             aria-expanded={mobileOpen}
             aria-label={mobileOpen ? 'Menüyü kapat' : 'Menüyü aç'}
-            className="md:hidden inline-flex items-center justify-center w-11 h-11 border border-[#D8DCE0] dark:border-[#2A2C30] text-[#141414] dark:text-white hover:bg-[#F6F6F6] dark:hover:bg-[#1E2022] cursor-pointer"
+            className="md:hidden inline-flex items-center justify-center w-11 h-11 rounded-lg border border-[#BFDBFE] dark:border-[#1E3A6D] text-[#0F172A] dark:text-white hover:bg-[#EFF6FF] dark:hover:bg-[#0B1C38] cursor-pointer"
           >
             {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -107,7 +107,7 @@ export const Header: React.FC<HeaderProps> = ({activeSection, onNavigate}) => {
 
       {/* Mobil Açılır Menü */}
       {mobileOpen && (
-        <div className="md:hidden border-t border-[#E2E4E6] dark:border-[#1E293B] bg-white dark:bg-[#090D16] px-4 py-3 space-y-1">
+        <div className="md:hidden border-t border-[#DBEAFE] dark:border-[#1E3A6D] bg-[#F8FBFF] dark:bg-[#061124] px-4 py-3 space-y-1">
           {navItems.map((item) => {
             const isActive = activeSection === item.id;
             return (
@@ -119,10 +119,10 @@ export const Header: React.FC<HeaderProps> = ({activeSection, onNavigate}) => {
                   handleSelect(item.id);
                 }}
                 aria-current={isActive ? 'page' : undefined}
-                className={`block px-3.5 py-2.5 text-sm border-l-[3px] ${
+                className={`block px-3.5 py-2.5 rounded-lg text-sm transition-colors ${
                   isActive
-                    ? 'border-[#B80000] dark:border-[#38BDF8] bg-[#F6F6F6] dark:bg-[#111827] text-[#141414] dark:text-white font-bold'
-                    : 'border-transparent text-[#54565A] dark:text-[#94A3B8] font-medium'
+                    ? 'bg-[#EFF6FF] dark:bg-[#0B1C38] text-[#1D4ED8] dark:text-[#38BDF8] font-bold'
+                    : 'text-[#475569] dark:text-[#93C5FD] font-medium'
                 }`}
               >
                 {item.label}
@@ -132,7 +132,7 @@ export const Header: React.FC<HeaderProps> = ({activeSection, onNavigate}) => {
           <button
             type="button"
             onClick={() => handleSelect(primaryAction.target)}
-            className="w-full mt-2 px-4 py-2.5 text-sm font-bold bg-[#141414] text-white dark:bg-[#0284C7] dark:text-white cursor-pointer"
+            className="w-full mt-2 px-4 py-2.5 rounded-lg text-sm font-bold bg-[#1D4ED8] text-white dark:bg-[#0284C7] dark:text-white cursor-pointer"
           >
             {primaryAction.label}
           </button>

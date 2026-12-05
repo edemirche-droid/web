@@ -18,6 +18,8 @@ export interface BlogPost {
   excerpt: string;
   content: string;
   coverImage?: string;
+  googleDocsUrl?: string;
+  googleDocsPreviewUrl?: string;
   isCustom?: boolean;
 }
 
@@ -29,6 +31,7 @@ export interface SimulatorItem {
   desc: string;
   scope: string;
   url?: string;
+  coverImage?: string;
 }
 
 export interface SheetsContentResponse {

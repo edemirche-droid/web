@@ -7,23 +7,9 @@ import {SimulatorView} from './components/SimulatorView';
 import {fetchSheetsContent} from './services/sheetsService';
 import type {BlogPost, SectionId, SimulatorItem} from './types';
 
-const THEME_STORAGE_KEY = 'chemunity-theme-v2';
-
-function loadInitialDark(): boolean {
-  try {
-    const saved = localStorage.getItem(THEME_STORAGE_KEY);
-    if (saved === 'light') return false;
-    if (saved === 'dark') return true;
-  } catch {
-    // depolama kapalıysa koyu tema varsayılır
-  }
-  return true;
-}
-
 export default function App() {
   const [activeSection, setActiveSection] = useState<SectionId>('home');
   const [selectedPostId, setSelectedPostId] = useState<string | null>(null);
-  const [isDark, setIsDark] = useState<boolean>(loadInitialDark);
 
   const [posts, setPosts] = useState<BlogPost[]>([]);
   const [simulators, setSimulators] = useState<SimulatorItem[]>([]);
@@ -32,18 +18,13 @@ export default function App() {
   const [reloadToken, setReloadToken] = useState<number>(0);
 
   useEffect(() => {
-    const root = document.documentElement;
-    if (isDark) {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
+    document.documentElement.classList.add('dark');
     try {
-      localStorage.setItem(THEME_STORAGE_KEY, isDark ? 'dark' : 'light');
+      localStorage.removeItem('chemunity-theme-v2');
     } catch {
       // yoksay
     }
-  }, [isDark]);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -134,11 +115,7 @@ export default function App() {
         )}
       </main>
 
-      <Footer
-        isDark={isDark}
-        onToggleTheme={() => setIsDark((d) => !d)}
-        onNavigate={handleNavigate}
-      />
+      <Footer onNavigate={handleNavigate} />
     </div>
   );
 }
